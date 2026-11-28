@@ -258,6 +258,26 @@ class ToolPolicyTest {
     }
 
     @Test
+    fun p13WatchArgs() {
+        val c = allow("watch_for", "{\"needle\":\"Rahul\",\"app\":\"WhatsApp\",\"once\":\"false\",\"hours\":\"48\",\"speak\":true}")
+        assertEquals("Rahul", c.args.getString("needle"))
+        assertTrue(!c.args.getBoolean("once"))
+        assertEquals(48, c.args.getInt("hours"))
+        assertTrue(c.args.getBoolean("speak"))
+        assertTrue(!allow("watch_for", "{\"needle\":\"delivery\"}").args.has("hours"))
+        assertEquals("missing_arg", rejectCode("watch_for", "{}"))
+        assertEquals("bad_arg", rejectCode("watch_for", "{\"needle\":\"" + "a".repeat(61) + "\"}"))
+        assertEquals("bad_arg", rejectCode("watch_for", "{\"needle\":\"rahul\",\"hours\":0}"))
+        assertEquals("bad_arg", rejectCode("watch_for", "{\"needle\":\"rahul\",\"hours\":169}"))
+        allow("list_watches")
+        allow("cancel_watch")
+        assertEquals(2, allow("cancel_watch", "{\"number\":2}").args.getInt("number"))
+        assertTrue(allow("cancel_watch", "{\"all\":true}").args.getBoolean("all"))
+        assertEquals("bad_arg", rejectCode("cancel_watch", "{\"number\":0}"))
+        assertEquals("bad_arg", rejectCode("cancel_watch", "{\"number\":11}"))
+    }
+
+    @Test
     fun extraArgsAreDropped() {
         val c = allow("go_home", "{\"sneaky\":\"value\"}")
         assertTrue(!c.args.has("sneaky"))

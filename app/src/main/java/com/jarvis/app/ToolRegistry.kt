@@ -281,6 +281,27 @@ object ToolRegistry {
             group = "extra", kw = listOf("cache", "clear", "saaf", "answers", "reset")
         ),
         tool(
+            "watch_for",
+            "Watch for a notification that contains some word (a person's name, an app name, or a word like delivery) and alert the user when it arrives. Runs by itself with no AI call. By default it stops after the first alert.",
+            listOf(
+                strP("needle", "The word or phrase to look for in the notification", maxLen = 60),
+                strP("app", "Only look in this app, for example WhatsApp", required = false, maxLen = 30),
+                boolP("once", "true = stop after the first alert (default), false = keep alerting", required = false),
+                intP("hours", "How long to keep watching, default 24", 1, 168, required = false),
+                boolP("speak", "true = also say it aloud", required = false)
+            ),
+            group = "extra", kw = listOf("watch", "notification", "notify", "alert", "message", "jab", "aaye", "batana", "nazar", "dhyan")
+        ),
+        tool(
+            "list_watches", "List the notification watches that are set, numbered.",
+            group = "extra", kw = listOf("watch", "watches", "alerts", "notification")
+        ),
+        tool(
+            "cancel_watch", "Cancel a notification watch by its number from list_watches, or all of them.",
+            listOf(intP("number", "Watch number as listed", 1, 10, required = false), boolP("all", "true = cancel every watch", required = false)),
+            group = "extra", kw = listOf("watch", "watches", "cancel", "stop", "remove", "hatao")
+        ),
+        tool(
             "open_dialer", "Open the phone dialer with a number filled in, without calling.",
             listOf(strP("number", "Phone number", maxLen = 20, pattern = DIAL_PATTERN)),
             group = "extra", kw = listOf("dial", "dialer", "number", "keypad")

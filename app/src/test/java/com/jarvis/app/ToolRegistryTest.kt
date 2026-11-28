@@ -177,6 +177,19 @@ class ToolRegistryTest {
     }
 
     @Test
+    fun p13WatchTools() {
+        for (n in listOf("watch_for", "list_watches", "cancel_watch")) assertEquals(n, "extra", ToolRegistry.get(n)!!.group)
+        assertTrue(ToolRegistry.search("notify me when a message arrives").map { it.name }.contains("watch_for"))
+        assertTrue(ToolRegistry.search("cancel a watch").map { it.name }.contains("cancel_watch"))
+        assertTrue(ToolRegistry.search("list my watches").map { it.name }.contains("list_watches"))
+        assertTrue(ToolRegistry.coreTools().size in 15..30)
+        val p = ToolRegistry.get("watch_for")!!.params
+        assertEquals(listOf("needle", "app", "once", "hours", "speak"), p.map { it.name })
+        assertTrue(p[0].required)
+        assertTrue(p.drop(1).none { it.required })
+    }
+
+    @Test
     fun legacyLines() {
         assertEquals("OPEN: WhatsApp", line("open_app", "{\"name\":\"WhatsApp\"}"))
         assertEquals("ACTION: HOME", line("go_home"))
@@ -218,7 +231,7 @@ class ToolRegistryTest {
             "start_background_task", "job_status", "cancel_job", "add_routine", "list_routines", "remove_routine",
             "set_event_trigger", "list_event_triggers",
             "read_screen_elements", "tap_element", "wait_for_screen_text", "wait", "scroll_to", "swipe_screen", "tap_coordinates", "get_lock_state",
-            "list_tasks", "forget_task", "export_skills", "cache_status", "clear_cache"
+            "list_tasks", "forget_task", "export_skills", "cache_status", "clear_cache", "watch_for", "list_watches", "cancel_watch"
         )) assertNull(n, line(n))
         assertNull(line("no_such_tool"))
     }

@@ -64,6 +64,7 @@ object JobIntent {
         "parallel", "master agent", "helper agent", "kai agents", "agents se",
         "routine", "har din", "har roz", "roz subah", "roz raat", "every day", "everyday", "every night",
         "charger lag", "charger nik", "battery low", "battery full", "announce", "ghoshna", "phone events",
+        "aaye to bata", "aaye to bol", "aaye to alert", "aane par bata", "aate hi bata", "notification aaye", "message aaye", "nazar rakho", "watch lagao",
         "रिसर्च", "रिपोर्ट"
     )
 

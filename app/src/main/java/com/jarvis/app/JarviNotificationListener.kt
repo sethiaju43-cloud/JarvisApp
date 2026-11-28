@@ -71,6 +71,8 @@ class JarviNotificationListener : NotificationListenerService() {
             val item = NotificationLogic.make(sbn.key, sbn.packageName, appLabel(sbn.packageName), title, text, sbn.postTime)
             if (item != null) {
                 NotificationStore.put(item)
+                // Notification watch: naya notification kisi lagi hui watch se milta ho to batao (bina AI ke)
+                if (announce) NotificationWatch.onNotification(applicationContext, item)
                 // Driving mode chalu ho to naya message bolkar sunao (sirf message category, code/OTP kabhi nahi)
                 if (announce && n.category == Notification.CATEGORY_MESSAGE && DrivingMode.isOn(this)) {
                     val line = DrivingLogic.speakLine(item.app, item.title, item.text)
