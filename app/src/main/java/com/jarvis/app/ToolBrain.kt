@@ -229,6 +229,7 @@ class AndroidToolRunner(private val ctx: Context, private val stop: () -> Boolea
                 "watch_for" -> ToolOutput(NotificationWatch.addFromArgs(ctx, call.args))
                 "list_watches" -> ToolOutput(NotificationWatch.listText(ctx), silent = true)
                 "cancel_watch" -> ToolOutput(NotificationWatch.cancel(ctx, call.args.optInt("number", 0), call.args.optBoolean("all", false)))
+                "run_diagnosis" -> ToolOutput(Doctor.report(ctx))
                 "job_status" -> ToolOutput(ToolPrompt.untrusted("BACKGROUND TASK", SubAgentRunner.status(call.args.optInt("id", 0))), silent = true)
                 "cancel_job" -> ToolOutput(SubAgentRunner.cancel(call.args.optInt("id", 0)))
                 else -> legacy(call)

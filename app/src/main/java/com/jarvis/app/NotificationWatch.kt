@@ -50,6 +50,13 @@ object NotificationWatch {
     }
 
     @Synchronized
+    fun count(ctx: Context): Int {
+        val book = load(ctx)
+        book.prune(System.currentTimeMillis())
+        return book.all().size
+    }
+
+    @Synchronized
     fun listText(ctx: Context): String {
         val book = load(ctx)
         val now = System.currentTimeMillis()

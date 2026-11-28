@@ -302,6 +302,11 @@ object ToolRegistry {
             group = "extra", kw = listOf("watch", "watches", "cancel", "stop", "remove", "hatao")
         ),
         tool(
+            "run_diagnosis",
+            "Check that Jarvi's permissions, services, API keys and features are set up, and say which ones are missing and how to fix them. Use it when something does not work. Never shows the keys.",
+            group = "extra", kw = listOf("doctor", "diagnose", "diagnosis", "health", "check", "problem", "permission", "kharab", "kaam nahi")
+        ),
+        tool(
             "open_dialer", "Open the phone dialer with a number filled in, without calling.",
             listOf(strP("number", "Phone number", maxLen = 20, pattern = DIAL_PATTERN)),
             group = "extra", kw = listOf("dial", "dialer", "number", "keypad")

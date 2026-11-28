@@ -608,6 +608,8 @@ object Brain {
         // "yaad rakho ki ..." seedha command
         // TOOLS-P4: debug ke liye pichla tool-mode trace
         if (userText.trim().lowercase() == "tool trace") return ToolBrain.traceReport()
+        // TOOLS-P14: health check (bina API ke)
+        if (DoctorLogic.isCommand(userText)) return Doctor.report(context)
 
         val ex = ExplicitMemory.extract(userText)
         if (ex != null) {

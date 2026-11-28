@@ -278,6 +278,13 @@ class ToolPolicyTest {
     }
 
     @Test
+    fun p14DiagnosisArgs() {
+        allow("run_diagnosis")
+        // extra field chupchap hat jata hai
+        assertTrue(!allow("run_diagnosis", "{\"show_keys\":true}").args.has("show_keys"))
+    }
+
+    @Test
     fun extraArgsAreDropped() {
         val c = allow("go_home", "{\"sneaky\":\"value\"}")
         assertTrue(!c.args.has("sneaky"))

@@ -190,6 +190,14 @@ class ToolRegistryTest {
     }
 
     @Test
+    fun p14DiagnosisTool() {
+        assertEquals("extra", ToolRegistry.get("run_diagnosis")!!.group)
+        assertTrue(ToolRegistry.search("doctor health check problem").map { it.name }.contains("run_diagnosis"))
+        assertTrue(ToolRegistry.get("run_diagnosis")!!.params.isEmpty())
+        assertTrue(ToolRegistry.coreTools().size in 15..30)
+    }
+
+    @Test
     fun legacyLines() {
         assertEquals("OPEN: WhatsApp", line("open_app", "{\"name\":\"WhatsApp\"}"))
         assertEquals("ACTION: HOME", line("go_home"))
@@ -231,7 +239,7 @@ class ToolRegistryTest {
             "start_background_task", "job_status", "cancel_job", "add_routine", "list_routines", "remove_routine",
             "set_event_trigger", "list_event_triggers",
             "read_screen_elements", "tap_element", "wait_for_screen_text", "wait", "scroll_to", "swipe_screen", "tap_coordinates", "get_lock_state",
-            "list_tasks", "forget_task", "export_skills", "cache_status", "clear_cache", "watch_for", "list_watches", "cancel_watch"
+            "list_tasks", "forget_task", "export_skills", "cache_status", "clear_cache", "watch_for", "list_watches", "cancel_watch", "run_diagnosis"
         )) assertNull(n, line(n))
         assertNull(line("no_such_tool"))
     }
