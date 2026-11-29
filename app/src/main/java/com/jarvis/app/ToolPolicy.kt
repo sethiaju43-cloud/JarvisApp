@@ -125,9 +125,25 @@ object ToolPolicy {
         if (name == "set_alarm" || name == "add_routine") norm.put("time", padTime(norm.getString("time")))
         if (name == "add_calendar_event" || name == "add_reminder") norm.put("datetime", norm.getString("datetime").replace('T', ' '))
 
+        // Saved nickname (favorite) ho to call/SMS/WhatsApp ke naam ko number se badal do; poochhne mein naam aur number dono dikhao
+        var display: String? = null
+        val aliasField = when (name) {
+            "make_call" -> "target"
+            "send_sms", "whatsapp_send_message" -> "to"
+            else -> null
+        }
+        if (aliasField != null) {
+            val orig = norm.optString(aliasField, "")
+            val num = ContactAlias.resolve(orig)
+            if (num != null) {
+                norm.put(aliasField, num)
+                display = orig
+            }
+        }
+
         val clean = ToolCall(call.id, name, norm)
         if (spec.risk == ToolRisk.CONFIRM) {
-            return ToolDecision.Confirm(clean, confirmQuestion(clean))
+            return ToolDecision.Confirm(clean, confirmQuestion(clean, display))
         }
         // Screen par "Send" dabane se pehle bhi poochho (purane Brain jaisa niyam)
         if (name == "tap_text" && isSendLabel(norm.getString("text"))) {
@@ -142,13 +158,15 @@ object ToolPolicy {
     }
 
     /** User se poochne wala sawal (Hinglish) */
-    fun confirmQuestion(call: ToolCall): String {
+    fun confirmQuestion(call: ToolCall, display: String? = null): String {
         val a = call.args
         fun s(k: String) = ToolRegistry.oneLine(a.optString(k, ""))
+        // nickname se aaya ho to "Mummy (9876543210)" dikhao
+        fun who(k: String): String = if (display != null) ToolRegistry.oneLine(display).take(30) + " (" + s(k) + ")" else s(k)
         return when (call.name) {
-            "make_call" -> s("target") + " ko call lagaun? (haan / nahi)"
-            "send_sms" -> s("to") + " ko SMS bhejun: \"" + s("message") + "\"? (haan / nahi)"
-            "whatsapp_send_message" -> s("to") + " ko WhatsApp par bhejun: \"" + s("message") + "\"? (haan / nahi)"
+            "make_call" -> who("target") + " ko call lagaun? (haan / nahi)"
+            "send_sms" -> who("to") + " ko SMS bhejun: \"" + s("message") + "\"? (haan / nahi)"
+            "whatsapp_send_message" -> who("to") + " ko WhatsApp par bhejun: \"" + s("message") + "\"? (haan / nahi)"
             else -> "Ye kaam karun? (haan / nahi)"
         }
     }

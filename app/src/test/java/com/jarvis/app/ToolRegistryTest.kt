@@ -198,6 +198,16 @@ class ToolRegistryTest {
     }
 
     @Test
+    fun p16FavoriteTools() {
+        for (n in listOf("add_favorite", "list_favorites", "remove_favorite")) assertEquals(n, "extra", ToolRegistry.get(n)!!.group)
+        assertEquals(listOf("alias", "number"), ToolRegistry.get("add_favorite")!!.params.map { it.name })
+        assertTrue(ToolRegistry.search("save a nickname for a number").map { it.name }.contains("add_favorite"))
+        assertTrue(ToolRegistry.search("list my favorites").map { it.name }.contains("list_favorites"))
+        assertTrue(ToolRegistry.search("remove a favorite").map { it.name }.contains("remove_favorite"))
+        assertTrue(ToolRegistry.coreTools().size in 15..30)
+    }
+
+    @Test
     fun legacyLines() {
         assertEquals("OPEN: WhatsApp", line("open_app", "{\"name\":\"WhatsApp\"}"))
         assertEquals("ACTION: HOME", line("go_home"))
@@ -239,7 +249,8 @@ class ToolRegistryTest {
             "start_background_task", "job_status", "cancel_job", "add_routine", "list_routines", "remove_routine",
             "set_event_trigger", "list_event_triggers",
             "read_screen_elements", "tap_element", "wait_for_screen_text", "wait", "scroll_to", "swipe_screen", "tap_coordinates", "get_lock_state",
-            "list_tasks", "forget_task", "export_skills", "cache_status", "clear_cache", "watch_for", "list_watches", "cancel_watch", "run_diagnosis"
+            "list_tasks", "forget_task", "export_skills", "cache_status", "clear_cache", "watch_for", "list_watches", "cancel_watch", "run_diagnosis",
+            "add_favorite", "list_favorites", "remove_favorite"
         )) assertNull(n, line(n))
         assertNull(line("no_such_tool"))
     }

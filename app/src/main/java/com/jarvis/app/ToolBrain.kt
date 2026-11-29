@@ -41,6 +41,7 @@ object ToolBrain {
         }
         Budget.alertOnce(ctx, budget)?.let { ModelRouter.onStatus?.invoke(it) }
         currentCommand = command
+        Favorites.install(ctx)
         val llm = AndroidToolLlm(ctx, system)
         if (!llm.hasCandidates()) {
             lastTrace = "Koi online provider available nahi (tool mode skip hua, purana tareeka chala)."
@@ -230,6 +231,9 @@ class AndroidToolRunner(private val ctx: Context, private val stop: () -> Boolea
                 "list_watches" -> ToolOutput(NotificationWatch.listText(ctx), silent = true)
                 "cancel_watch" -> ToolOutput(NotificationWatch.cancel(ctx, call.args.optInt("number", 0), call.args.optBoolean("all", false)))
                 "run_diagnosis" -> ToolOutput(Doctor.report(ctx))
+                "add_favorite" -> ToolOutput(Favorites.add(ctx, call.args.optString("alias", ""), call.args.optString("number", "")))
+                "list_favorites" -> ToolOutput(Favorites.listText(ctx), silent = true)
+                "remove_favorite" -> ToolOutput(Favorites.remove(ctx, call.args.optInt("number", 0)))
                 "job_status" -> ToolOutput(ToolPrompt.untrusted("BACKGROUND TASK", SubAgentRunner.status(call.args.optInt("id", 0))), silent = true)
                 "cancel_job" -> ToolOutput(SubAgentRunner.cancel(call.args.optInt("id", 0)))
                 else -> legacy(call)

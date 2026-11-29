@@ -39,6 +39,7 @@ object TaskMemory {
     fun tryReplay(ctx: Context, command: String, stop: () -> Boolean): Outcome? {
         val book = load(ctx)
         val m = TaskLogic.match(book.all(), command) ?: return null
+        Favorites.install(ctx)
         val calls = TaskLogic.instantiate(m.macro, m.values)
         val confirm = ctx.applicationContext.getSharedPreferences("jarvis", Context.MODE_PRIVATE).getBoolean("confirm_send", true)
         val res = MacroPlayer(AndroidToolRunner(ctx, stop), confirm, stop).run(calls)

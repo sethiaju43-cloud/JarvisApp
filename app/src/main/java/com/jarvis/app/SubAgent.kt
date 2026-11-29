@@ -65,6 +65,7 @@ object JobIntent {
         "routine", "har din", "har roz", "roz subah", "roz raat", "every day", "everyday", "every night",
         "charger lag", "charger nik", "battery low", "battery full", "announce", "ghoshna", "phone events",
         "aaye to bata", "aaye to bol", "aaye to alert", "aane par bata", "aate hi bata", "notification aaye", "message aaye", "nazar rakho", "watch lagao",
+        "favorite", "favourite", "nickname", "number save", "save karo",
         "रिसर्च", "रिपोर्ट"
     )
 

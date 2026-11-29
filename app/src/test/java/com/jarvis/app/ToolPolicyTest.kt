@@ -285,6 +285,20 @@ class ToolPolicyTest {
     }
 
     @Test
+    fun p16FavoriteArgs() {
+        val c = allow("add_favorite", "{\"alias\":\"Mummy\",\"number\":\"98765 43210\"}")
+        assertEquals("Mummy", c.args.getString("alias"))
+        assertEquals("98765 43210", c.args.getString("number"))
+        assertEquals("bad_arg", rejectCode("add_favorite", "{\"alias\":\"Mummy\",\"number\":\"abc\"}"))
+        assertEquals("missing_arg", rejectCode("add_favorite", "{\"number\":\"9876543210\"}"))
+        assertEquals("bad_arg", rejectCode("add_favorite", "{\"alias\":\"" + "a".repeat(31) + "\",\"number\":\"9876543210\"}"))
+        allow("list_favorites")
+        assertEquals(3, allow("remove_favorite", "{\"number\":3}").args.getInt("number"))
+        assertEquals("bad_arg", rejectCode("remove_favorite", "{\"number\":0}"))
+        assertEquals("bad_arg", rejectCode("remove_favorite", "{\"number\":31}"))
+    }
+
+    @Test
     fun extraArgsAreDropped() {
         val c = allow("go_home", "{\"sneaky\":\"value\"}")
         assertTrue(!c.args.has("sneaky"))

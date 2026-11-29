@@ -78,7 +78,8 @@ class SubAgentTest {
             "script likh do YouTube ke liye", "ye background mein karo", "job status batao", "रिसर्च करो",
             "4 helper agents se parallel mein dekho", "roz raat 10 baje phone silent kar do", "har din subah volume 40 karo",
             "ek daily routine banao", "jab charger lage to bata dena", "battery low ho to bolkar batao", "phone events announce karo",
-            "Rahul ka message aaye to batana", "delivery ka notification aaye to bolna", "us par nazar rakho")) {
+            "Rahul ka message aaye to batana", "delivery ka notification aaye to bolna", "us par nazar rakho",
+            "mummy ka number 9876543210 save karo", "isko favorite mein daalo", "papa ka nickname rakh do")) {
             assertTrue(t, JobIntent.looksLikeJob(t))
         }
         for (t in listOf("torch on karo", "Rahul ko call lagao", "namaste", "alarm lagao 7 baje", "WhatsApp kholo")) {

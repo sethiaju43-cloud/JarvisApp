@@ -121,6 +121,7 @@ object Doctor {
         }
         safe("Routines") { info(feat, "Routines", Routines.list(ctx).size.toString() + " lagi hain") }
         safe("Watches") { info(feat, "Notification watches", NotificationWatch.count(ctx).toString() + " lagi hain") }
+        safe("Favorites") { info(feat, "Favorites (nicknames)", Favorites.count(ctx).toString() + " saved") }
         safe("Tasks") { info(feat, "Seekhe hue kaam", TaskMemory.all(ctx).size.toString() + (if (TaskMemory.learningOn(ctx)) " (seekhna chalu)" else " (seekhna band)")) }
         safe("Cache") { info(feat, "Yaad kiye jawab", AnswerCache.all(ctx).size.toString() + (if (AnswerCache.enabled(ctx)) " (cache chalu)" else " (cache band)")) }
         safe("Jobs") { info(feat, "Background kaam", SubAgentRunner.board.runningJobs().size.toString() + " chal rahe hain") }

@@ -307,6 +307,24 @@ object ToolRegistry {
             group = "extra", kw = listOf("doctor", "diagnose", "diagnosis", "health", "check", "problem", "permission", "kharab", "kaam nahi")
         ),
         tool(
+            "add_favorite",
+            "Save a nickname for a phone number (for example mummy, boss) so that later call and message commands to that name go to this number. The number stays on the phone. If the nickname already exists its number is replaced.",
+            listOf(
+                strP("alias", "The nickname, for example mummy", maxLen = 30),
+                strP("number", "Phone number, with country code if possible, for example +919876543210", maxLen = 20, pattern = DIAL_PATTERN)
+            ),
+            group = "extra", kw = listOf("favorite", "favourite", "save", "contact", "alias", "nickname", "mummy", "papa", "boss")
+        ),
+        tool(
+            "list_favorites", "List the saved nicknames and their numbers, numbered.",
+            group = "extra", kw = listOf("favorite", "favourite", "favorites", "nickname", "contacts")
+        ),
+        tool(
+            "remove_favorite", "Remove a saved nickname by its number from list_favorites.",
+            listOf(intP("number", "Favorite number as listed", 1, 30)),
+            group = "extra", kw = listOf("favorite", "favourite", "nickname", "remove", "delete", "hatao")
+        ),
+        tool(
             "open_dialer", "Open the phone dialer with a number filled in, without calling.",
             listOf(strP("number", "Phone number", maxLen = 20, pattern = DIAL_PATTERN)),
             group = "extra", kw = listOf("dial", "dialer", "number", "keypad")
