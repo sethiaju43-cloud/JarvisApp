@@ -53,7 +53,7 @@ object AnswerCache {
             }
             return null
         }
-        if (!AnswerCacheLogic.cacheableChat(q)) return null
+        if (!AnswerCacheLogic.eligible(q)) return null
         val b = load(ctx)
         val e = AnswerCacheLogic.lookup(b.all(), q, now) ?: return null
         b.hit(e.key, now)
@@ -65,15 +65,15 @@ object AnswerCache {
     @Synchronized
     fun store(ctx: Context, history: List<Pair<String, String>>, reply: String, route: RouteResult?, wasError: Boolean) {
         if (!enabled(ctx) || wasError || route == null || !route.ok) return
-        if (route.backend?.isLocal != false || route.searchUsed) return
+        if (route.backend?.isLocal != false) return
         val last = lastUser(history) ?: return
         val target = if (AnswerCacheLogic.isRefresh(last)) (previousUser(history) ?: return) else last
-        if (!AnswerCacheLogic.cacheableChat(target)) return
+        val kind = AnswerCacheLogic.kindFor(target, route.searchUsed) ?: return
         if (!AnswerCacheLogic.storable(reply)) return
         val now = System.currentTimeMillis()
         val b = load(ctx)
         b.prune(now)
-        b.put(CacheEntry(AnswerCacheLogic.key(target), target.take(AnswerCacheLogic.MAX_QUESTION), reply.trim(), "chat", now, now, 0))
+        b.put(CacheEntry(AnswerCacheLogic.key(target), target.take(AnswerCacheLogic.MAX_QUESTION), reply.trim(), kind, now, now, 0))
         save(ctx, b)
     }
 

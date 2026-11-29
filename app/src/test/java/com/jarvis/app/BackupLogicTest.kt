@@ -72,6 +72,16 @@ class BackupLogicTest {
     }
 
     @Test
+    fun exportLeavesOutShortLivedAnswers() {
+        val chat = ans("photosynthesis kya hota hai aur kaise hota hai", 2)
+        val liveEntry = CacheEntry(AnswerCacheLogic.key("delhi ka mausam kaisa hai aaj"), "delhi ka mausam kaisa hai aaj", "Ek jawab jo kaam ka hai.", "live_weather", now, now, 9)
+        val json = BackupLogic.export(emptyList(), listOf(chat, liveEntry), "P", "1", now)
+        val p = ok(BackupLogic.parse(json))
+        assertEquals(1, p.answers.size)
+        assertEquals("chat", p.answers[0].kind)
+    }
+
+    @Test
     fun looksLikeBackupNeedsMarkers() {
         assertFalse(BackupLogic.looksLikeBackup("namaste kaise ho"))
         assertFalse(BackupLogic.looksLikeBackup("{\"format\":\"x\"}"))

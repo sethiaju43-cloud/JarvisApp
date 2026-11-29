@@ -76,6 +76,135 @@ class AnswerCacheLogicTest {
         assertTrue(AnswerCacheLogic.cacheableJob("blockchain par research karo"))
     }
 
+    // ---------- live jawab (mausam, news, score, price) ----------
+
+    private val min = AnswerCacheLogic.MIN_MS
+
+    private fun live(q: String, kind: String, created: Long = now) =
+        CacheEntry(AnswerCacheLogic.key(q), q, "Ek jawab jo kaam ka hai.", kind, created, created, 0)
+
+    @Test
+    fun liveKindsAreDetected() {
+        assertEquals("live_weather", AnswerCacheLogic.liveKind("delhi ka mausam kaisa hai aaj"))
+        assertEquals("live_weather", AnswerCacheLogic.liveKind("mumbai weather today"))
+        assertEquals("live_news", AnswerCacheLogic.liveKind("aaj ki badi khabrein kya hain"))
+        assertEquals("live_news", AnswerCacheLogic.liveKind("latest ai news batao"))
+        assertEquals("live_score", AnswerCacheLogic.liveKind("ipl score kya hai live"))
+        assertEquals("live_score", AnswerCacheLogic.liveKind("india cricket score kya hai"))
+        assertEquals("live_price", AnswerCacheLogic.liveKind("bitcoin ka price kya hai abhi"))
+        assertEquals("live_price", AnswerCacheLogic.liveKind("gold rate kya hai aaj"))
+        assertEquals("live_price", AnswerCacheLogic.liveKind("petrol price delhi mein"))
+    }
+
+    @Test
+    fun liveNeedsAPlaceForWeather() {
+        // shehar ke bina jawab user ki jagah par depend karta hai
+        assertNull(AnswerCacheLogic.liveKind("aaj ka mausam kaisa hai"))
+        assertNull(AnswerCacheLogic.liveKind("weather kaisa hai abhi"))
+        assertNull(AnswerCacheLogic.liveKind("temperature 25 mein kya"))
+    }
+
+    @Test
+    fun liveNeverForCommandsPersonalOrSensitive() {
+        assertNull(AnswerCacheLogic.liveKind("mere shehar ka mausam kaisa hai"))
+        assertNull(AnswerCacheLogic.liveKind("mere stocks ka price batao"))
+        assertNull(AnswerCacheLogic.liveKind("torch jala do kya aap kar sakte ho"))
+        assertNull(AnswerCacheLogic.liveKind("news dekhne ke liye app kholo"))
+        assertNull(AnswerCacheLogic.liveKind("bank ke rate kya hain aaj"))
+        assertNull(AnswerCacheLogic.liveKind("naya jawab do delhi ka mausam"))
+        assertNull(AnswerCacheLogic.liveKind("delhi"))
+        assertNull(AnswerCacheLogic.liveKind("photosynthesis kya hota hai aur kaise hota hai"))
+        assertNull(AnswerCacheLogic.liveKind("kal ka match kaun jeeta kya"))
+    }
+
+    @Test
+    fun liveQuestionsAreNotNormalChatCacheable() {
+        // normal cache mein time-sensitive kabhi nahi (purana niyam waisa hi)
+        assertFalse(AnswerCacheLogic.cacheableChat("delhi ka mausam kaisa hai aaj"))
+        assertFalse(AnswerCacheLogic.cacheableChat("bitcoin ka price kya hai abhi"))
+    }
+
+    @Test
+    fun eligibleAndKindFor() {
+        assertTrue(AnswerCacheLogic.eligible("photosynthesis kya hota hai aur kaise hota hai"))
+        assertTrue(AnswerCacheLogic.eligible("delhi ka mausam kaisa hai aaj"))
+        assertFalse(AnswerCacheLogic.eligible("torch jala do kya aap kar sakte ho"))
+        // normal jawab sirf bina search ke, live jawab sirf search ke saath
+        assertEquals("chat", AnswerCacheLogic.kindFor("photosynthesis kya hota hai aur kaise hota hai", false))
+        assertNull(AnswerCacheLogic.kindFor("photosynthesis kya hota hai aur kaise hota hai", true))
+        assertEquals("live_weather", AnswerCacheLogic.kindFor("delhi ka mausam kaisa hai aaj", true))
+        assertNull(AnswerCacheLogic.kindFor("delhi ka mausam kaisa hai aaj", false)) // bina search ka mausam bharose ka nahi
+        assertNull(AnswerCacheLogic.kindFor("torch jala do kya aap kar sakte ho", true))
+        assertNull(AnswerCacheLogic.kindFor("torch jala do kya aap kar sakte ho", false))
+    }
+
+    @Test
+    fun liveTtls() {
+        assertEquals(60L * min, AnswerCacheLogic.ttlMs("live_weather"))
+        assertEquals(30L * min, AnswerCacheLogic.ttlMs("live_news"))
+        assertEquals(5L * min, AnswerCacheLogic.ttlMs("live_score"))
+        assertEquals(10L * min, AnswerCacheLogic.ttlMs("live_price"))
+        assertTrue(AnswerCacheLogic.isLive("live_score"))
+        assertFalse(AnswerCacheLogic.isLive("chat"))
+        // purani umar waisi hi
+        assertEquals(14L * day, AnswerCacheLogic.ttlMs("chat"))
+        assertEquals(7L * day, AnswerCacheLogic.ttlMs("research"))
+    }
+
+    @Test
+    fun liveEntriesExpireQuickly() {
+        val w = "delhi ka mausam kaisa hai aaj"
+        assertNotNull(AnswerCacheLogic.lookup(listOf(live(w, "live_weather", now - 59 * min)), w, now))
+        assertNull(AnswerCacheLogic.lookup(listOf(live(w, "live_weather", now - 61 * min)), w, now))
+        val s = "ipl score kya hai live"
+        assertNotNull(AnswerCacheLogic.lookup(listOf(live(s, "live_score", now - 4 * min)), s, now))
+        assertNull(AnswerCacheLogic.lookup(listOf(live(s, "live_score", now - 6 * min)), s, now))
+        val p = "bitcoin ka price kya hai abhi"
+        assertNull(AnswerCacheLogic.lookup(listOf(live(p, "live_price", now - 11 * min)), p, now))
+        val n = "aaj ki badi khabrein kya hain"
+        assertNull(AnswerCacheLogic.lookup(listOf(live(n, "live_news", now - 31 * min)), n, now))
+        assertNotNull(AnswerCacheLogic.lookup(listOf(live(n, "live_news", now - 29 * min)), n, now))
+    }
+
+    @Test
+    fun liveFooterShowsMinutes() {
+        val q = "bitcoin ka price kya hai abhi"
+        assertTrue(AnswerCacheLogic.footer(live(q, "live_price", now), now).contains("abhi ka"))
+        assertTrue(AnswerCacheLogic.footer(live(q, "live_price", now - 7 * min), now).contains("7 min purana"))
+        assertTrue(AnswerCacheLogic.footer(live("delhi ka mausam kaisa hai aaj", "live_weather", now - 125 * min), now).contains("2 ghante purana"))
+        // normal chat ka footer din mein hi
+        assertTrue(AnswerCacheLogic.footer(entry("a b c d kya", created = now - 3 * day), now).contains("3 din purana"))
+    }
+
+    @Test
+    fun liveEntryValidity() {
+        val w = "delhi ka mausam kaisa hai aaj"
+        assertTrue(AnswerCacheLogic.valid(live(w, "live_weather"), now))
+        assertFalse(AnswerCacheLogic.valid(live(w, "live_news"), now)) // kind sawaal se mel nahi khata
+        assertFalse(AnswerCacheLogic.valid(live("torch jala do kya aap kar sakte ho", "live_weather"), now))
+        assertFalse(AnswerCacheLogic.valid(live(w, "live_weather", now - 2 * 60 * min), now)) // expire
+    }
+
+    @Test
+    fun bookMergeKeepsOnlyFreshLiveEntries() {
+        val b = AnswerBook(emptyList())
+        val fresh = live("delhi ka mausam kaisa hai aaj", "live_weather")
+        val stale = live("bitcoin ka price kya hai abhi", "live_price", now - 30 * min)
+        assertEquals(1, b.merge(listOf(fresh, stale), now))
+        assertEquals(1, b.size())
+    }
+
+    @Test
+    fun pruneDropsExpiredLiveButKeepsChat() {
+        val b = AnswerBook(listOf(
+            live("bitcoin ka price kya hai abhi", "live_price", now - 20 * min),
+            entry("photosynthesis kya hota hai aur kaise hota hai", created = now - 2 * day)
+        ))
+        assertEquals(1, b.prune(now))
+        assertEquals(1, b.size())
+        assertEquals("chat", b.all()[0].kind)
+    }
+
     // ---------- refresh / key / storable ----------
 
     @Test

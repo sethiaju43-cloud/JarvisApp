@@ -35,15 +35,71 @@ object AnswerCacheLogic {
     const val MAX_QUESTION = 300
     const val MIN_TOKENS_CHAT = 4
     const val DAY_MS = 86_400_000L
+    const val MIN_MS = 60_000L
 
-    val KINDS: Set<String> = setOf("chat", "research", "plan", "writing")
+    val KINDS: Set<String> = setOf("chat", "research", "plan", "writing", "live_weather", "live_news", "live_score", "live_price")
 
-    fun ttlMs(kind: String): Long = DAY_MS * when (kind) {
-        "chat" -> 14L
-        "research" -> 7L
-        "plan" -> 14L
-        "writing" -> 3L
-        else -> 7L
+    fun ttlMs(kind: String): Long = when (kind) {
+        "live_weather" -> 60L * MIN_MS
+        "live_news" -> 30L * MIN_MS
+        "live_score" -> 5L * MIN_MS
+        "live_price" -> 10L * MIN_MS
+        "chat" -> 14L * DAY_MS
+        "research" -> 7L * DAY_MS
+        "plan" -> 14L * DAY_MS
+        "writing" -> 3L * DAY_MS
+        else -> 7L * DAY_MS
+    }
+
+    fun isLive(kind: String): Boolean = kind.startsWith("live_")
+
+    // ---------- live jawab (mausam, news, score, price): thodi der ke liye yaad ----------
+
+    private val WEATHER_WORDS: Set<String> = setOf("weather", "mausam", "temperature", "barish", "baarish", "rain", "forecast")
+    private val NEWS_WORDS: Set<String> = setOf("news", "khabar", "khabrein", "headlines")
+    private val SCORE_WORDS: Set<String> = setOf("score", "scorecard", "ipl", "cricket", "football", "fifa", "nba")
+    private val PRICE_WORDS: Set<String> = setOf(
+        "price", "prices", "rate", "rates", "bhav", "stock", "stocks", "sensex", "nifty", "bitcoin", "crypto", "dollar", "gold", "silver", "petrol", "diesel"
+    )
+
+    /** In shabdon ke alawa jo bacha wo jagah (shehar) ka naam hai */
+    private val WEATHER_GENERIC: Set<String> = setOf(
+        "aaj", "kal", "abhi", "ka", "ki", "ke", "kaisa", "kaisi", "kaise", "hai", "hoga", "rahega", "kya", "mein", "me", "today", "tomorrow", "now",
+        "current", "what", "is", "the", "in", "of", "how", "batao", "bata", "do", "dena", "weather", "mausam", "temperature", "barish", "baarish",
+        "rain", "forecast", "hogi", "hoti", "aur", "for", "and", "report", "update", "city", "shehar", "hain", "aaj ka"
+    )
+
+    /**
+     * Mausam/news/score/price jaise sawaal jinka jawab jaldi badalta hai par kuch der same rehta hai.
+     * Mausam ke liye shehar ka naam zaroori hai (warna jawab user ki jagah par depend karta hai).
+     * Phone ke command, personal/context wale aur sensitive sawaal kabhi nahi.
+     */
+    fun liveKind(question: String): String? {
+        val toks = TaskLogic.tokenize(question).map { it.norm }
+        if (toks.size < 3 || question.length > MAX_QUESTION) return null
+        if (TaskLogic.sensitiveCommand(question) || isRefresh(question)) return null
+        if (toks.any { it in CONTEXT_WORDS || it in ACTION_WORDS }) return null
+        if (toks.any { it in WEATHER_WORDS }) {
+            val place = toks.filter { it !in WEATHER_GENERIC && it.length >= 3 && !it.all { c -> c.isDigit() } }
+            return if (place.isNotEmpty()) "live_weather" else null
+        }
+        if (toks.any { it in NEWS_WORDS }) return "live_news"
+        if (toks.any { it in SCORE_WORDS }) return "live_score"
+        if (toks.any { it in PRICE_WORDS }) return "live_price"
+        return null
+    }
+
+    /** Is sawaal ka jawab (chat ya live) yaad rakhne/dhoondhne layak hai? */
+    fun eligible(question: String): Boolean = cacheableChat(question) || liveKind(question) != null
+
+    /**
+     * Store karte waqt kaun sa kind? Normal chat jawab sirf tab jab search nahi hua; live jawab sirf tab jab search hua
+     * (bina search ke mausam/price ka jawab bharose ka nahi). Layak nahi to null.
+     */
+    fun kindFor(question: String, searchUsed: Boolean): String? {
+        if (cacheableChat(question)) return if (searchUsed) null else "chat"
+        val live = liveKind(question) ?: return null
+        return if (searchUsed) live else null
     }
 
     private val TIME_WORDS: Set<String> = setOf(
@@ -157,8 +213,14 @@ object AnswerCacheLogic {
     fun lookup(entries: List<CacheEntry>, question: String, now: Long): CacheEntry? = lookupKey(entries, key(question), now)
 
     fun footer(e: CacheEntry, now: Long): String {
-        val days = ((now - e.createdAt) / DAY_MS).toInt()
-        val age = if (days < 1) "aaj ka" else days.toString() + " din purana"
+        val age: String
+        if (isLive(e.kind)) {
+            val m = ((now - e.createdAt) / MIN_MS).toInt()
+            age = if (m < 1) "abhi ka" else if (m < 60) m.toString() + " min purana" else (m / 60).toString() + " ghante purana"
+        } else {
+            val days = ((now - e.createdAt) / DAY_MS).toInt()
+            age = if (days < 1) "aaj ka" else days.toString() + " din purana"
+        }
         return "\n\n💾 Yaad se, bina API (" + age + "). Naya chahiye to 'naya jawab do' likho."
     }
 
@@ -169,6 +231,7 @@ object AnswerCacheLogic {
         if (e.createdAt <= 0L || e.createdAt > now + DAY_MS) return false
         if (now - e.createdAt >= ttlMs(e.kind)) return false
         if (e.key.startsWith("job:")) return true
+        if (isLive(e.kind)) return liveKind(e.question) == e.kind && key(e.question) == e.key
         return cacheableChat(e.question) && key(e.question) == e.key
     }
 
@@ -306,7 +369,9 @@ object BackupLogic {
         root.put("tasks", JSONArray(TaskLogic.toJson(tasks)))
         val ans = JSONArray()
         var size = root.toString().length
-        val ranked = answers.sortedWith(compareByDescending<CacheEntry> { it.hits }.thenByDescending { it.lastHit })
+        // live jawab kuch minute mein purane ho jate hain: backup mein nahi
+        val ranked = answers.filter { !AnswerCacheLogic.isLive(it.kind) }
+            .sortedWith(compareByDescending<CacheEntry> { it.hits }.thenByDescending { it.lastHit })
         for (e in ranked) {
             val o = answerJson(e)
             val add = o.toString().length + 1
