@@ -104,13 +104,18 @@ class AndroidToolLlm(private val ctx: Context, private val system: String, priva
             val p = ProviderRegistry.preset(c.providerId) ?: continue
             val label = ProviderRegistry.title(ctx, p)
             UsageStats.hit(ctx, label)
+            val t0 = System.currentTimeMillis()
             val raw: String = try {
                 post(p, c.model, turns, tools)
             } catch (e: CallFail) {
                 UsageStats.failure(ctx, label)
                 lastErr = e.message ?: "fail"
                 if (e.kind == ErrKind.AUTH) ModelRouter.health.cooldown(c.providerId, 10 * 60_000L, "API key galat ya expire")
-                else if (e.kind == ErrKind.NETWORK) ModelRouter.health.cooldown(c.providerId, 30_000L, "internet/server dikkat")
+                else if (e.kind == ErrKind.NETWORK) {
+                    val slow = SpeedLogic.isTimeoutText(e.message)
+                    ModelRouter.health.cooldown(c.providerId, if (slow) SpeedLogic.timeoutCooldownMs(SpeedTest.otherKeyed(ctx, c.providerId)) else 30_000L, if (slow) "dheema/timeout" else "internet/server dikkat")
+                    if (slow) ProviderRegistry.recordLatency(ctx, c.providerId, c.model, SpeedLogic.TIMEOUT_PENALTY_MS)
+                }
                 else {
                     bad.add(k)
                     if (ToolCapability.isToolRejection(e.kind, lastErr)) {
@@ -127,6 +132,7 @@ class AndroidToolLlm(private val ctx: Context, private val system: String, priva
                     UsageStats.tokens(ctx, true, UsageStats.estTokens(chars), UsageStats.estTokens(m.text.length + 40 * m.calls.size))
                 } catch (e: Exception) {
                 }
+                ProviderRegistry.recordLatency(ctx, c.providerId, c.model, System.currentTimeMillis() - t0)
                 return m
             } catch (e: ToolAdapterException) {
                 lastErr = e.message ?: "jawab samajh nahi aaya"
@@ -138,7 +144,19 @@ class AndroidToolLlm(private val ctx: Context, private val system: String, priva
 
     private class CallFail(val kind: ErrKind, msg: String) : Exception(msg)
 
+    /** Pehle "kam socho" ke saath; model us field ko na samjhe (400) to bina uske dobara */
     private fun post(p: ProviderPreset, model: String, turns: List<ToolTurn>, tools: List<ToolSpec>): String {
+        try {
+            return postOnce(p, model, turns, tools, true)
+        } catch (e: CallFail) {
+            if (p.kind == ProviderKind.GEMINI && e.kind == ErrKind.BAD_REQUEST && (e.message ?: "").lowercase().contains("think")) {
+                return postOnce(p, model, turns, tools, false)
+            }
+            throw e
+        }
+    }
+
+    private fun postOnce(p: ProviderPreset, model: String, turns: List<ToolTurn>, tools: List<ToolSpec>, think: Boolean): String {
         val key = ProviderRegistry.key(ctx, p.id)
         val base = ProviderRegistry.baseUrl(ctx, p.id)
         val rb = Request.Builder()
@@ -146,6 +164,7 @@ class AndroidToolLlm(private val ctx: Context, private val system: String, priva
         if (p.kind == ProviderKind.GEMINI) {
             if (key.isBlank()) throw CallFail(ErrKind.AUTH, "Gemini API key nahi hai")
             body = GeminiToolAdapter.buildRequest(system, turns, tools)
+            if (think) SpeedLogic.applyThinking(body, model, Task.PHONE)
             rb.url(base + "/models/" + model + ":generateContent").header("x-goog-api-key", key)
         } else {
             if (!Net.isHttps(base)) throw CallFail(ErrKind.BAD_REQUEST, "Sirf https:// URL allowed hai")
@@ -157,7 +176,7 @@ class AndroidToolLlm(private val ctx: Context, private val system: String, priva
         }
         rb.post(body.toString().toRequestBody(json))
         try {
-            val out: String = Net.api.newCall(rb.build()).execute().use { r ->
+            val out: String = NetFast.client.newCall(rb.build()).execute().use { r ->
                 val raw = r.body?.string() ?: ""
                 if (!r.isSuccessful) {
                     val msg = OnlineParsers.errorMessage(raw, r.code)
@@ -234,6 +253,7 @@ class AndroidToolRunner(private val ctx: Context, private val stop: () -> Boolea
                 "add_favorite" -> ToolOutput(Favorites.add(ctx, call.args.optString("alias", ""), call.args.optString("number", "")))
                 "list_favorites" -> ToolOutput(Favorites.listText(ctx), silent = true)
                 "remove_favorite" -> ToolOutput(Favorites.remove(ctx, call.args.optInt("number", 0)))
+                "speed_test" -> ToolOutput(SpeedTest.run(ctx))
                 "job_status" -> ToolOutput(ToolPrompt.untrusted("BACKGROUND TASK", SubAgentRunner.status(call.args.optInt("id", 0))), silent = true)
                 "cancel_job" -> ToolOutput(SubAgentRunner.cancel(call.args.optInt("id", 0)))
                 else -> legacy(call)

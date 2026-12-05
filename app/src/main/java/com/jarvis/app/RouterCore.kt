@@ -162,7 +162,9 @@ object RoutePlanner {
         onlines: List<Backend>,
         local: Backend?,
         avoidLocal: Boolean,
-        needsVision: Boolean
+        needsVision: Boolean,
+        speedOf: ((Backend) -> Long)? = null,
+        spreadCounter: Int = 0
     ): List<Backend> {
         var ons: List<Backend> = if (online) onlines else emptyList()
         if (needsVision) ons = ons.filter { it.supportsVision }
@@ -174,6 +176,9 @@ object RoutePlanner {
                 compareByDescending<Backend> { it.supportsSearch }.thenByDescending { it.capability }
             )
             strong -> ons.sortedByDescending { it.capability }
+            // Chat/phone: tez models pehle, lagbhag barabar tez mein baari-baari (sab free keys par kaam baantne ke liye)
+            speedOf != null && (task == Task.CHAT || task == Task.PHONE) ->
+                SpeedLogic.spread(ons, speedOf, spreadCounter, if (task == Task.PHONE) 2 else 3)
             else -> ons
         }
 
@@ -248,14 +253,23 @@ class RouterCore(
         order: List<Backend>,
         req: RouterRequest,
         maxRetries: Int = 2,
-        stop: () -> Boolean = { false }
+        stop: () -> Boolean = { false },
+        budgetMs: Long = 0L,
+        onSwitch: ((String) -> Unit)? = null,
+        nowMs: () -> Long = { System.currentTimeMillis() }
     ): RouteResult {
         val failed = ArrayList<String>()
         val notes = ArrayList<String>()
         var last: Outcome? = null
+        val t0 = nowMs()
 
         for (b in order) {
             if (stop()) break
+            // Samay seema: kuch model fail ho chuke hon aur poora samay beet gaya ho to aur models mat try karo
+            if (budgetMs > 0L && failed.isNotEmpty() && nowMs() - t0 > budgetMs) {
+                notes.add("Samay seema (" + (budgetMs / 1000L) + " sec) poori ho gayi, aur models try nahi kiye")
+                break
+            }
             if (health.inCooldown(b.id)) {
                 notes.add(b.label + " abhi rest par hai (" + health.reasonOf(b.id) + ")")
                 continue
@@ -281,6 +295,7 @@ class RouterCore(
                 val cd = cooldownFor(o)
                 health.cooldown(b.id, cd.first, cd.second)
                 failed.add(b.label + " (" + shortReason(o.kind) + ")")
+                if (onSwitch != null && b !== order.last()) onSwitch(SpeedLogic.switchNote(b.label, shortReason(o.kind), SpeedLogic.isTimeout(o)))
                 break
             }
         }

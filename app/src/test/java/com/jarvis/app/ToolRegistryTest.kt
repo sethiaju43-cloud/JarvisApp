@@ -208,6 +208,14 @@ class ToolRegistryTest {
     }
 
     @Test
+    fun p17SpeedTestTool() {
+        assertEquals("extra", ToolRegistry.get("speed_test")!!.group)
+        assertTrue(ToolRegistry.get("speed_test")!!.params.isEmpty())
+        assertTrue(ToolRegistry.search("which model is slow or fast").map { it.name }.contains("speed_test"))
+        assertTrue(ToolRegistry.coreTools().size in 15..30)
+    }
+
+    @Test
     fun legacyLines() {
         assertEquals("OPEN: WhatsApp", line("open_app", "{\"name\":\"WhatsApp\"}"))
         assertEquals("ACTION: HOME", line("go_home"))
@@ -250,7 +258,7 @@ class ToolRegistryTest {
             "set_event_trigger", "list_event_triggers",
             "read_screen_elements", "tap_element", "wait_for_screen_text", "wait", "scroll_to", "swipe_screen", "tap_coordinates", "get_lock_state",
             "list_tasks", "forget_task", "export_skills", "cache_status", "clear_cache", "watch_for", "list_watches", "cancel_watch", "run_diagnosis",
-            "add_favorite", "list_favorites", "remove_favorite"
+            "add_favorite", "list_favorites", "remove_favorite", "speed_test"
         )) assertNull(n, line(n))
         assertNull(line("no_such_tool"))
     }

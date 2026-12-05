@@ -43,6 +43,14 @@ object ModelRouter {
     val health = HealthTracker()
     private val core = RouterCore(health)
 
+    // Baari-baari ke liye counter, aur har model ki naapi hui speed (nahi pata to 3 sec maano)
+    private val rr = java.util.concurrent.atomic.AtomicInteger(0)
+
+    private fun speedGuess(ctx: Context, b: Backend): Long {
+        val ms = ProviderRegistry.speedMs(ctx, SpeedLogic.providerOf(b.id), SpeedLogic.modelOf(b.id))
+        return if (ms > 0L) ms else SpeedLogic.DEFAULT_MS
+    }
+
     @Volatile
     var lastLabel: String = ""
 
@@ -124,7 +132,8 @@ object ModelRouter {
             ctx,
             RoutePlanner.order(
                 task, Prefs.routeMode(ctx), NetworkMonitor.isOnline(ctx),
-                onlineBackends(ctx, task), localBackend(ctx), avoidLocal(ctx), needsVision
+                onlineBackends(ctx, task), localBackend(ctx), avoidLocal(ctx), needsVision,
+                { b -> speedGuess(ctx, b) }, rr.getAndIncrement()
             ),
             task
         )
@@ -200,7 +209,7 @@ object ModelRouter {
                 emptyPlanMessage(ctx, req.imageB64 != null), emptyList(), false, "", emptyList()
             )
         }
-        val res = core.run(order, req, 2, stop)
+        val res = core.run(order, req, 2, stop, SpeedLogic.budgetMs(req.task), { s -> onStatus?.invoke(s) })
         if (res.ok && res.backend != null) {
             lastLabel = res.backend.label
             if (dKey != null) dupStore(dKey, res)

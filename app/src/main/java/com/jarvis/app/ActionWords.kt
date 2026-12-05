@@ -10,7 +10,9 @@ object ActionWords {
         "select", "play", "chalao", "chala do", "chala de", "laga do", "laga de", "lagao", "scroll", "call",
         "alarm", "timer", "photo", "selfie", "bhejo", "bhej do", "send", "fullscreen", "full screen", "bada",
         "back", "home", "recent", "volume", "torch", "flash", "wifi", "bluetooth", "screenshot", "lock",
-        "खोल", "चलाओ", "चला दो", "लगा दो", "दबाओ", "भेजो", "स्क्रॉल", "कॉल", "अलार्म"
+        "खोल", "चलाओ", "चला दो", "लगा दो", "दबाओ", "भेजो", "स्क्रॉल", "कॉल", "अलार्म",
+        "ओपन", "टाइप", "लिखो", "क्लिक", "टैप", "व्हाट्सएप", "व्हाट्सऐप", "यूट्यूब", "कैमरा", "सेल्फी", "टॉर्च", "फ्लैश",
+        "वॉल्यूम", "स्क्रीनशॉट", "भेज दो", "बंद करो", "चालू करो", "बजाओ", "प्ले"
     )
 
     fun any(text: String): Boolean {

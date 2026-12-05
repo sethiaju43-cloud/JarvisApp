@@ -610,6 +610,8 @@ object Brain {
         if (userText.trim().lowercase() == "tool trace") return ToolBrain.traceReport()
         // TOOLS-P14: health check (bina API ke)
         if (DoctorLogic.isCommand(userText)) return Doctor.report(context)
+        // TOOLS-P17: model speed test (bina API ke, seedha har provider ko chhoti request)
+        if (SpeedLogic.isSpeedCommand(userText)) return SpeedTest.run(context)
 
         val ex = ExplicitMemory.extract(userText)
         if (ex != null) {

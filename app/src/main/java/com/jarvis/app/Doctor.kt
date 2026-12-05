@@ -54,6 +54,17 @@ object Doctor {
                 }
             }
         }
+        safe("Model speed") {
+            val parts = ArrayList<String>()
+            for (p in ProviderRegistry.presets) {
+                if (!ProviderRegistry.enabled(ctx, p.id) || ProviderRegistry.key(ctx, p.id).isBlank()) continue
+                val m = ProviderRegistry.chain(ctx, p.id).firstOrNull() ?: continue
+                val ms = ProviderRegistry.speedMs(ctx, p.id, m)
+                if (ms > 0L) parts.add(p.name + " " + SpeedLogic.secText(ms))
+            }
+            if (parts.isNotEmpty()) info(brain, "Model speed (pichla naapa hua)", parts.joinToString(", ") + " — poora naapne ke liye 'speed test' likho")
+            else info(brain, "Model speed", "abhi naapa nahi gaya — 'speed test' likho")
+        }
         safe("Tool model") {
             if (AndroidToolLlm(ctx, "", Task.PHONE).hasCandidates()) ok(brain, "Tool ke liye online model", "taiyaar")
             else warn(brain, "Tool ke liye online model", "koi model taiyaar nahi", "API key, internet aur provider ka cooldown dekho.")

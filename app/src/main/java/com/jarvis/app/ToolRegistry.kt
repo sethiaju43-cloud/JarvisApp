@@ -325,6 +325,11 @@ object ToolRegistry {
             group = "extra", kw = listOf("favorite", "favourite", "nickname", "remove", "delete", "hatao")
         ),
         tool(
+            "speed_test",
+            "Measure how fast each AI model provider answers right now (all in parallel) and say which is fastest and which is slow or failing.",
+            group = "extra", kw = listOf("speed", "fast", "slow", "tez", "dheema", "latency", "models", "provider", "timeout")
+        ),
+        tool(
             "open_dialer", "Open the phone dialer with a number filled in, without calling.",
             listOf(strP("number", "Phone number", maxLen = 20, pattern = DIAL_PATTERN)),
             group = "extra", kw = listOf("dial", "dialer", "number", "keypad")

@@ -590,7 +590,18 @@ class OnlineBackend(
         get() = p.kind == ProviderKind.GEMINI || SearchService.hasKeyedProvider(ctx)
     override val capability: Int get() = ModelRank.score(model)
 
+    // Chat/phone ke kaam mein chhota timeout (NetFast), aur Gemini ko kam sochne ka kaam (SpeedLogic)
+    @Volatile
+    private var fastMode = false
+
+    @Volatile
+    private var taskNow: Task = Task.CHAT
+
+    private fun client(): okhttp3.OkHttpClient = if (fastMode) NetFast.client else Net.api
+
     override fun call(req: RouterRequest): Outcome {
+        fastMode = SpeedLogic.fast(req.task)
+        taskNow = req.task
         // Galat key ya internet/server dikkat ho to us provider ke baaki models par bekaar request mat bhejo
         val h = ModelRouter.health
         if (h.inCooldown(p.id)) {
@@ -612,7 +623,11 @@ class OnlineBackend(
         }
         if (!o.ok) {
             if (o.kind == ErrKind.AUTH) h.cooldown(p.id, 10 * 60_000L, "API key galat ya expire")
-            else if (o.kind == ErrKind.NETWORK) h.cooldown(p.id, 30_000L, "internet/server dikkat")
+            else if (o.kind == ErrKind.NETWORK) {
+                    val slow = SpeedLogic.isTimeout(o)
+                    h.cooldown(p.id, if (slow) SpeedLogic.timeoutCooldownMs(SpeedTest.otherKeyed(ctx, p.id)) else 30_000L, if (slow) "dheema/timeout" else "internet/server dikkat")
+                    if (slow) ProviderRegistry.recordLatency(ctx, p.id, model, SpeedLogic.TIMEOUT_PENALTY_MS)
+                }
         }
         return o
     }
@@ -719,7 +734,7 @@ class OnlineBackend(
             val url = ProviderRegistry.baseUrl(ctx, p.id) + "/models/" + model + ":generateContent"
             val rq = Request.Builder().url(url).header("x-goog-api-key", key)
                 .post(body.toString().toRequestBody(json)).build()
-            Net.api.newCall(rq).execute().use { r ->
+            client().newCall(rq).execute().use { r ->
                 val raw = r.body?.string() ?: ""
                 if (r.isSuccessful) {
                     val parsed = OnlineParsers.parseGemini(raw)
@@ -739,6 +754,7 @@ class OnlineBackend(
 
     private fun geminiCall(key: String, body: JSONObject, stream: Boolean = false): Outcome {
         var cur = body
+        SpeedLogic.applyThinking(cur, model, taskNow)
         for (round in 0..1) {
             val r = geminiOnce(key, cur, stream)
             if (r.kind == ErrKind.BAD_REQUEST && cur.has("generationConfig")) {
@@ -828,7 +844,7 @@ class OnlineBackend(
             val rb = Request.Builder().url("$base/chat/completions")
                 .post(body.toString().toRequestBody(json))
             if (key.isNotBlank()) rb.header("Authorization", "Bearer $key")
-            Net.api.newCall(rb.build()).execute().use { r ->
+            client().newCall(rb.build()).execute().use { r ->
                 val raw = r.body?.string() ?: ""
                 if (r.isSuccessful) {
                     val t = OnlineParsers.parseOpenAi(raw)
