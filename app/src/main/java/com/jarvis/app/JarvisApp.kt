@@ -9,6 +9,7 @@ class JarvisApp : Application() {
         // Har screen par naya design (rang, background animation, DP) apne aap lagega
         registerActivityLifecycleCallbacks(SkinCallbacks())
         DeviceEvents.start(this)
+        ErrorLog.install(this)
     }
 
     /** Phone ki memory kam ho to local model hata do (crash se bachne ke liye) */

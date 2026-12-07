@@ -610,6 +610,20 @@ object Brain {
         if (userText.trim().lowercase() == "tool trace") return ToolBrain.traceReport()
         // TOOLS-P14: health check (bina API ke)
         if (DoctorLogic.isCommand(userText)) return Doctor.report(context)
+
+        // PHONE-SCAN: phone scan / virus check / sudhaar / meri galti / error batao (bina API ke, sirf padhta hai)
+        val scanReply = PhoneScan.handle(context, userText)
+        if (scanReply != null) {
+            noteLocal(context, userText, "(local jawab diya gaya)")
+            return scanReply
+        }
+
+        // FAST-PHONE: hotspot/wifi/bluetooth/data/airplane/dnd/rotate/brightness seedha, AI ke bina (turant)
+        val fastReply = FastPhone.handle(context, userText)
+        if (fastReply != null) {
+            noteLocal(context, userText, "(phone ka kaam turant kiya gaya)")
+            return fastReply
+        }
         // TOOLS-P17: model speed test (bina API ke, seedha har provider ko chhoti request)
         if (SpeedLogic.isSpeedCommand(userText)) return SpeedTest.run(context)
 

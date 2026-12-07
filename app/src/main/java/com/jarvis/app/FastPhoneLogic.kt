@@ -1,0 +1,121 @@
+package com.jarvis.app
+
+/*
+ * Fast Phone ka pure logic (Android ke bina, unit tested):
+ * "hotspot on karo", "wifi band", "bluetooth chalu hai kya", "brightness 50" jaise chhote commands ko
+ * poora vaakya dekhkar (shabd ke tukde nahi) pehchano. Kuch bhi shak ho to null: tab baat purane tareeke (AI) ke paas jaati hai.
+ */
+
+enum class FastAction { ON, OFF, STATUS, SET, UP, DOWN }
+
+enum class FastTarget(val label: String, val tiles: List<String>) {
+    HOTSPOT("Hotspot", listOf("hotspot", "mobile hotspot", "portable hotspot", "tethering", "हॉटस्पॉट")),
+    WIFI("Wi-Fi", listOf("wi-fi", "wifi", "wlan", "internet", "वाई-फ़ाई", "वाई-फाई")),
+    BLUETOOTH("Bluetooth", listOf("bluetooth", "ब्लूटूथ")),
+    MOBILE_DATA("Mobile data", listOf("mobile data", "cellular data", "mobile network", "मोबाइल डेटा")),
+    AIRPLANE("Airplane mode", listOf("airplane", "aeroplane", "flight mode", "flight", "विमान", "फ्लाइट")),
+    DND("Do not disturb", listOf("do not disturb", "dnd", "डू नॉट डिस्टर्ब")),
+    ROTATION("Auto-rotate", listOf("auto-rotate", "auto rotate", "rotation", "rotate", "ऑटो रोटेट")),
+    LOCATION("Location", listOf("location", "gps", "लोकेशन")),
+    NFC("NFC", listOf("nfc")),
+    BATTERY_SAVER("Battery saver", listOf("battery saver", "power saving", "power saver", "बैटरी सेवर")),
+    BRIGHTNESS("Brightness", emptyList())
+}
+
+class FastCmd(val target: FastTarget, val action: FastAction, val level: Int = -1)
+
+object FastPhoneLogic {
+
+    private val ON_WORDS = setOf(
+        "on", "ऑन", "ओन", "chalu", "चालू", "start", "enable", "enabled", "shuru", "शुरू", "chalao", "चलाओ",
+        "kholo", "खोलो", "khol", "खोल", "laga", "lagao", "लगाओ", "activate"
+    )
+    private val OFF_WORDS = setOf(
+        "off", "ऑफ", "ओफ", "band", "bandh", "बंद", "बन्द", "stop", "disable", "disabled", "bujha", "bujhao",
+        "बुझाओ", "hata", "hatao", "हटाओ"
+    )
+    private val DO_VERBS = setOf("karo", "kar", "kardo", "kijiye", "kijie", "करो", "कर", "कीजिए", "कीजिये", "do", "दो", "dena")
+    private val ASK_WORDS = setOf("kya", "क्या", "status", "hai", "है", "kitni", "kitna", "कितनी", "कितना", "level", "percent")
+    private val BLOCK = setOf(
+        "settings", "setting", "सेटिंग", "सेटिंग्स", "password", "pass", "speed", "name", "naam", "connect", "connected",
+        "kaise", "kyun", "kyon", "why", "how", "kab", "when", "list", "history", "number",
+        "hota", "hoti", "hote", "matlab", "meaning", "what", "batao", "bata",
+        "aur", "phir", "fir", "then", "and", "और", "फिर"
+    )
+    private val MAX_SET = setOf("max", "maximum", "full", "puri", "poori", "pura", "पूरी", "फुल", "मैक्स")
+    private val MIN_SET = setOf("min", "minimum", "lowest", "मिन")
+    private val DOWN_SET = setOf("kam", "ghata", "ghatao", "low", "dim", "down", "dheema", "dhima", "कम", "घटाओ")
+    private val UP_SET = setOf("zyada", "jyada", "badha", "badhao", "badhana", "high", "up", "increase", "tez", "ज्यादा", "ज़्यादा", "बढ़ाओ", "तेज")
+
+    private fun isHotspot(t: String): Boolean =
+        t == "hotspot" || t == "tethering" || t == "हॉटस्पॉट" || (t.startsWith("हॉट") && t.contains("स्प")) || (t.startsWith("हाट") && t.contains("स्प"))
+
+    private fun isWifi(t: String): Boolean =
+        t == "wifi" || t == "wlan" || t.startsWith("वाई") || t.startsWith("वाय")
+
+    private fun numberOf(tk: List<String>): Int? {
+        for (t in tk) {
+            if (t.isNotEmpty() && t.all { Character.isDigit(it) }) {
+                val v = t.map { Character.digit(it, 10) }.joinToString("").toIntOrNull()
+                if (v != null && v in 0..100) return v
+            }
+        }
+        return null
+    }
+
+    fun parse(text: String): FastCmd? {
+        val raw = text.substringBefore("\n\n[").trim()
+        val tk = PhoneScanLogic.tokens(raw)
+        if (tk.isEmpty() || tk.size > 8) return null
+        if (tk.any { it in BLOCK }) return null
+        val s = tk.toSet()
+        fun any(vararg w: String): Boolean = w.any { it in s }
+
+        val found = ArrayList<FastTarget>()
+        if (tk.any { isHotspot(it) } || (any("hot") && any("spot"))) found.add(FastTarget.HOTSPOT)
+        else if (tk.any { isWifi(it) } || (any("wi") && any("fi"))) found.add(FastTarget.WIFI)
+        if (any("bluetooth", "bluetoth", "ब्लूटूथ") || (any("blue") && any("tooth")) || tk.any { it.startsWith("ब्लू") }) found.add(FastTarget.BLUETOOTH)
+        if (any("data", "डेटा", "mobiledata") || (any("net", "नेट") && any("mobile", "मोबाइल"))) found.add(FastTarget.MOBILE_DATA)
+        if (any("airplane", "aeroplane", "flight", "flightmode", "फ्लाइट", "एयरप्लेन")) found.add(FastTarget.AIRPLANE)
+        if (any("dnd", "disturb") || tk.any { it.startsWith("डिस्टर्ब") }) found.add(FastTarget.DND)
+        if (any("rotate", "rotation", "autorotate", "रोटेट", "रोटेशन")) found.add(FastTarget.ROTATION)
+        if (any("location", "gps", "लोकेशन", "जीपीएस")) found.add(FastTarget.LOCATION)
+        if (any("nfc", "एनएफसी")) found.add(FastTarget.NFC)
+        if (any("saver", "saving", "सेवर")) found.add(FastTarget.BATTERY_SAVER)
+        if (any("brightness", "ब्राइटनेस", "brightnes")) found.add(FastTarget.BRIGHTNESS)
+        if (found.size != 1) return null
+        val t = found[0]
+
+        val on = tk.any { it in ON_WORDS }
+        val off = tk.any { it in OFF_WORDS }
+        val doVerb = tk.any { it in DO_VERBS }
+        val ask = tk.any { it in ASK_WORDS }
+        if (ask && !doVerb) return FastCmd(t, FastAction.STATUS)
+
+        if (t == FastTarget.BRIGHTNESS) {
+            val n = numberOf(tk)
+            return when {
+                n != null -> FastCmd(t, FastAction.SET, n)
+                tk.any { it in MAX_SET } -> FastCmd(t, FastAction.SET, 100)
+                tk.any { it in MIN_SET } -> FastCmd(t, FastAction.SET, 5)
+                tk.any { it in DOWN_SET } -> FastCmd(t, FastAction.DOWN)
+                tk.any { it in UP_SET } -> FastCmd(t, FastAction.UP)
+                else -> null
+            }
+        }
+        if (on == off) return null
+        return FastCmd(t, if (on) FastAction.ON else FastAction.OFF)
+    }
+
+    /** Brightness 0..100 percent ko naye percent mein badlo (UP/DOWN 15 point) */
+    fun nextBrightness(curPercent: Int, a: FastAction, level: Int): Int = when (a) {
+        FastAction.SET -> level
+        FastAction.UP -> curPercent + 15
+        FastAction.DOWN -> curPercent - 15
+        else -> curPercent
+    }.coerceIn(1, 100)
+
+    fun percentTo255(p: Int): Int = (p.coerceIn(1, 100) * 255 / 100).coerceIn(1, 255)
+
+    fun percentFrom255(v: Int): Int = (v.coerceIn(0, 255) * 100 / 255)
+}

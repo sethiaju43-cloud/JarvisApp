@@ -367,6 +367,92 @@ class JarvisAccessibilityService : AccessibilityService() {
         }
     }
 
+    /** Quick Settings tile ka naam aur uski halat: on = true/false, pata nahi = null */
+    class TileHit(val label: String, val on: Boolean?)
+
+    private fun bestTileNode(names: List<String>): AccessibilityNodeInfo? {
+        val root = activeRoot() ?: return null
+        val all = ArrayList<AccessibilityNodeInfo>()
+        collectNodes(root, all, 0)
+        var best: AccessibilityNodeInfo? = null
+        var bestScore = 0
+        for (n in all) {
+            if (!n.isVisibleToUser) continue
+            val label = labelOf(n).lowercase()
+            if (label.isEmpty() || label.length > 60) continue
+            var score = 0
+            for (w in names) {
+                if (label == w) score = maxOf(score, 100)
+                else if (label.startsWith(w)) score = maxOf(score, 80)
+                else if (label.contains(w)) score = maxOf(score, 50)
+            }
+            if (score == 0) continue
+            if (n.isClickable || hasClickableParent(n)) score += 10
+            if (score > bestScore) {
+                best = n
+                bestScore = score
+            }
+        }
+        return best
+    }
+
+    private fun stateFrom(s: String): Boolean? {
+        val t = " " + s.replace(Regex("[^\\p{L}\\p{N}]+"), " ") + " "
+        val off = t.contains(" off ") || t.contains(" disabled ") || t.contains(" बंद ")
+        val on = t.contains(" on ") || t.contains(" enabled ") || t.contains(" चालू ")
+        return if (on && !off) true else if (off && !on) false else null
+    }
+
+    private fun tileOn(n: AccessibilityNodeInfo): Boolean? {
+        var cur: AccessibilityNodeInfo? = n
+        var d = 0
+        while (cur != null && d < 6) {
+            if (cur.isCheckable) return cur.isChecked
+            if (Build.VERSION.SDK_INT >= 30) {
+                val sd = cur.stateDescription?.toString()
+                if (sd != null) {
+                    val r = stateFrom(sd.lowercase())
+                    if (r != null) return r
+                }
+            }
+            val cd = cur.contentDescription?.toString()
+            if (cd != null) {
+                val r = stateFrom(cd.lowercase())
+                if (r != null) return r
+            }
+            cur = cur.parent
+            d++
+        }
+        return null
+    }
+
+    /** Naam ki list se tile dhundo (Quick Settings khula ho tab). Na mile to null */
+    fun findTile(names: List<String>): TileHit? {
+        try {
+            val b = bestTileNode(names) ?: return null
+            return TileHit(labelOf(b), tileOn(b))
+        } catch (e: Exception) {
+            return null
+        }
+    }
+
+    /** Naam ki list wala tile dabao. true = dab gaya */
+    fun clickTile(names: List<String>): Boolean {
+        try {
+            val b = bestTileNode(names) ?: return false
+            var cur: AccessibilityNodeInfo? = b
+            var d = 0
+            while (cur != null && d < 8) {
+                if (cur.isClickable) return cur.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                cur = cur.parent
+                d++
+            }
+            return b.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+        } catch (e: Exception) {
+            return false
+        }
+    }
+
     /** Screenshot lo (sirf background thread se bulao). Na mile to null */
     fun screenshotBlocking(): Bitmap? {
         if (Build.VERSION.SDK_INT < 30) return null
