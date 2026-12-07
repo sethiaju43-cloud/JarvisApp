@@ -1,0 +1,7 @@
+
+        // PHONE-SCAN: phone scan / virus check / sudhaar / meri galti / error batao (bina API ke, sirf padhta hai)
+        val scanReply = PhoneScan.handle(context, userText)
+        if (scanReply != null) {
+            noteLocal(context, userText, "(local jawab diya gaya)")
+            return scanReply
+        }
