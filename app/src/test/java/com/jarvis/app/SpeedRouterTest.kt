@@ -86,7 +86,7 @@ class SpeedRouterTest {
         val p2 = Probe("groq|m2", Outcome(true, "ok"))
         core().run(listOf(p1, p2), req(), 2, { false }, 0L, { s -> notes.add(s) }, { clock })
         assertEquals(1, notes.size)
-        assertTrue(notes[0].contains("P-gem|m1"))
+        assertTrue(notes[0].contains("P-gem m1"))  // note mein "|" hat jaata hai (oneLine)
         assertTrue(notes[0].contains("doosre par ja rahi hoon"))
     }
 
@@ -99,8 +99,8 @@ class SpeedRouterTest {
         assertFalse(notes[0].contains("dheema hai"))
 
         notes.clear()
-        val q1 = Probe("gem|m1", fail(ErrKind.NETWORK, "dikkat [SocketTimeoutException]"))
-        val q2 = Probe("groq|m2", Outcome(true, "ok"))
+        val q1 = Probe("gem2|m1", fail(ErrKind.NETWORK, "dikkat [SocketTimeoutException]"))  // alag id: pehle wala cooldown mein hai
+        val q2 = Probe("groq2|m2", Outcome(true, "ok"))
         core().run(listOf(q1, q2), req(), 2, { false }, 0L, { s -> notes.add(s) }, { clock })
         assertTrue(notes[0].contains("dheema hai"))
     }
