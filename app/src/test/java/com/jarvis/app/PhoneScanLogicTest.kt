@@ -103,4 +103,12 @@ class PhoneScanLogicTest {
         assertTrue(found.containsAll(listOf("Wi-Fi", "Bluetooth", "Hotspot", "Torch", "Auto-rotate")))
         assertTrue("NFC" !in found)
     }
+
+    @Test
+    fun selfTestCommand() {
+        assertEquals(ScanCmd.SELFTEST, PhoneScanLogic.parse("self test"))
+        assertEquals(ScanCmd.SELFTEST, PhoneScanLogic.parse("Jarvis, self test karo"))
+        assertEquals(ScanCmd.SELFTEST, PhoneScanLogic.parse("सेल्फ टेस्ट करो"))
+        assertNull(PhoneScanLogic.parse("test match ka score batao"))
+    }
 }

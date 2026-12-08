@@ -256,6 +256,8 @@ class AndroidToolRunner(private val ctx: Context, private val stop: () -> Boolea
                 "speed_test" -> ToolOutput(SpeedTest.run(ctx))
                 "job_status" -> ToolOutput(ToolPrompt.untrusted("BACKGROUND TASK", SubAgentRunner.status(call.args.optInt("id", 0))), silent = true)
                 "cancel_job" -> ToolOutput(SubAgentRunner.cancel(call.args.optInt("id", 0)))
+                "set_phone_setting" -> ToolOutput(FastPhone.applySetting(ctx, call.args.optString("setting", ""), call.args.optBoolean("on", true)))
+                "set_brightness" -> ToolOutput(FastPhone.applyBrightness(ctx, call.args.optInt("percent", 50)))
                 else -> legacy(call)
             }
         } catch (e: Exception) {
@@ -265,13 +267,9 @@ class AndroidToolRunner(private val ctx: Context, private val stop: () -> Boolea
 
     private fun legacy(call: ToolCall): ToolOutput {
         val line = ToolRegistry.legacyLine(call) ?: return ToolOutput("This tool is not supported yet.")
+        val before = if (call.name in uiTools) screenHash() else 0
         val res = PhoneActions.interpret(ctx, line)
-        if (call.name in uiTools) {
-            try {
-                Thread.sleep(1500)
-            } catch (e: InterruptedException) {
-            }
-        }
+        if (call.name in uiTools) settle(before)
         // Screen badalne wale kaam ke baad nayi screen ka text saath bhejo: model ko alag read_screen_text nahi bulana padta
         val snap = if (call.name in screenAfter) screenSnapshot() else ""
         return ToolOutput(if (snap.isEmpty()) res else res + "\n" + snap)
@@ -282,6 +280,29 @@ class AndroidToolRunner(private val ctx: Context, private val stop: () -> Boolea
         if (o.confirmLine != null) return o
         val s = screenSnapshot()
         return if (s.isEmpty()) o else ToolOutput(o.text + "\n" + s, o.reveal, o.silent)
+    }
+
+    private fun screenHash(): Int = try {
+        JarvisAccessibilityService.instance?.readScreenText()?.hashCode() ?: 0
+    } catch (e: Exception) {
+        0
+    }
+
+    /** UI kaam ke baad screen badal ke thham jaaye to turant aage badho. Badli hi nahi to pehle ki tarah poora 1.5 sec ruko */
+    private fun settle(before: Int) {
+        val end = System.currentTimeMillis() + 1500L
+        var prev = before
+        var changed = false
+        try {
+            while (System.currentTimeMillis() < end) {
+                Thread.sleep(150)
+                val h = screenHash()
+                if (h != before) changed = true
+                if (changed && h == prev) return
+                prev = h
+            }
+        } catch (e: InterruptedException) {
+        }
     }
 
     private val screenAfter = setOf("open_app", "tap_text", "type_text", "scroll_screen", "go_home", "go_back", "open_recents")

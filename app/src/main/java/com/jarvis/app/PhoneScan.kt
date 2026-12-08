@@ -48,6 +48,7 @@ object PhoneScan {
                 ScanCmd.IMPROVE -> improveReport(app)
                 ScanCmd.SETUP -> setupReport(app)
                 ScanCmd.ERRORS -> errorsReport(app)
+                ScanCmd.SELFTEST -> SelfTest.run(app)
                 ScanCmd.CLEAR_ERRORS -> {
                     ErrorLog.clear(app)
                     "Error log saaf kar diya 🧹"
@@ -327,7 +328,7 @@ object PhoneScan {
     // ---------------- setup, sudhaar, errors ----------------
 
     /** (kya dikkat, kaise theek karna hai) */
-    private fun setupIssues(ctx: Context): List<Pair<String, String>> {
+    fun setupIssues(ctx: Context): List<Pair<String, String>> {
         val out = ArrayList<Pair<String, String>>()
         if (!a11yOn()) out.add(Pair("Accessibility (Jarvis Phone Control) band hai", "Settings → Accessibility → Jarvis Phone Control → ON. Iske bina tap, swipe aur screen padhna nahi chalega."))
         if (!has(ctx, Manifest.permission.RECORD_AUDIO)) out.add(Pair("Mic permission nahi", "Jarvis ke Permissions screen mein Mic allow karo."))

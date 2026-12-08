@@ -78,4 +78,14 @@ class FastPhoneLogicTest {
         assertEquals(2, FastPhoneLogic.percentTo255(0))
         assertEquals(50, FastPhoneLogic.percentFrom255(128))
     }
+
+    @Test
+    fun targetKeys() {
+        assertEquals(FastTarget.HOTSPOT, FastPhoneLogic.targetByKey("hotspot"))
+        assertEquals(FastTarget.WIFI, FastPhoneLogic.targetByKey("wifi"))
+        assertEquals(FastTarget.MOBILE_DATA, FastPhoneLogic.targetByKey("mobile_data"))
+        assertEquals(FastTarget.BATTERY_SAVER, FastPhoneLogic.targetByKey("battery_saver"))
+        assertNull(FastPhoneLogic.targetByKey("brightness"))
+        assertNull(FastPhoneLogic.targetByKey("kuch aur"))
+    }
 }

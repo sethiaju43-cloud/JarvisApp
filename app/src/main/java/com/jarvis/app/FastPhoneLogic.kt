@@ -107,6 +107,21 @@ object FastPhoneLogic {
         return FastCmd(t, if (on) FastAction.ON else FastAction.OFF)
     }
 
+    /** Tool ke "setting" naam se target (brightness alag tool hai) */
+    fun targetByKey(k: String): FastTarget? = when (k.lowercase().trim()) {
+        "hotspot" -> FastTarget.HOTSPOT
+        "wifi", "wi-fi" -> FastTarget.WIFI
+        "bluetooth" -> FastTarget.BLUETOOTH
+        "mobile_data", "mobile data", "data" -> FastTarget.MOBILE_DATA
+        "airplane", "airplane_mode" -> FastTarget.AIRPLANE
+        "dnd", "do_not_disturb" -> FastTarget.DND
+        "rotation", "auto_rotate" -> FastTarget.ROTATION
+        "location", "gps" -> FastTarget.LOCATION
+        "nfc" -> FastTarget.NFC
+        "battery_saver" -> FastTarget.BATTERY_SAVER
+        else -> null
+    }
+
     /** Brightness 0..100 percent ko naye percent mein badlo (UP/DOWN 15 point) */
     fun nextBrightness(curPercent: Int, a: FastAction, level: Int): Int = when (a) {
         FastAction.SET -> level

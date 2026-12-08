@@ -36,6 +36,15 @@ object FastPhone {
         return doRun(app, cmd)
     }
 
+    /** AI tool brain se: setting ka naam (hotspot, wifi...) aur on/off */
+    fun applySetting(ctx: Context, setting: String, on: Boolean): String {
+        val t = FastPhoneLogic.targetByKey(setting) ?: return "Ye setting mujhe nahi aati."
+        return doRun(ctx.applicationContext, FastCmd(t, if (on) FastAction.ON else FastAction.OFF))
+    }
+
+    fun applyBrightness(ctx: Context, percent: Int): String =
+        doRun(ctx.applicationContext, FastCmd(FastTarget.BRIGHTNESS, FastAction.SET, percent.coerceIn(1, 100)))
+
     private fun doRun(ctx: Context, cmd: FastCmd): String {
         val t0 = System.currentTimeMillis()
         return try {

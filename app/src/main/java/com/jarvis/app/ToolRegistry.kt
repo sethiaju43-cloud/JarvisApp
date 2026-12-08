@@ -142,6 +142,23 @@ object ToolRegistry {
         tool("lock_device", "Lock the phone screen.", group = "extra", kw = listOf("lock", "screen off")),
         tool("show_notifications", "Open the notification shade.", group = "extra", kw = listOf("notification", "notifications")),
         tool(
+            "set_phone_setting",
+            "Turn a phone setting on or off right now and check it worked: hotspot, Wi-Fi, bluetooth, mobile data, airplane mode, do not disturb, auto-rotate, location, NFC or battery saver.",
+            listOf(
+                strP(
+                    "setting", "Which setting",
+                    enumValues = listOf("hotspot", "wifi", "bluetooth", "mobile_data", "airplane", "dnd", "rotation", "location", "nfc", "battery_saver")
+                ),
+                boolP("on", "true = on, false = off")
+            ),
+            group = "extra", kw = listOf("hotspot", "bluetooth", "airplane", "dnd", "disturb", "rotate", "toggle", "tethering", "nfc", "gps")
+        ),
+        tool(
+            "set_brightness", "Set the screen brightness level from 1 (dim) to 100 (max).",
+            listOf(intP("percent", "Brightness level", 1, 100)),
+            group = "extra", kw = listOf("brightness", "dim", "bright")
+        ),
+        tool(
             "calculate", "Calculate an arithmetic expression exactly (+ - * / % and brackets).",
             listOf(strP("expression", "Expression such as 25*18/100", maxLen = 100)),
             group = "extra", kw = listOf("math", "maths", "percent", "calculator", "hisaab", "sum", "multiply", "divide")

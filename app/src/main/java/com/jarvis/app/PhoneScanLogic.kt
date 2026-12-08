@@ -12,7 +12,7 @@ import java.util.Locale
  * - security patch kitna purana, quick-settings tiles ki pehchaan
  */
 
-enum class ScanCmd { SCAN, SECURITY, IMPROVE, SETUP, ERRORS, CLEAR_ERRORS }
+enum class ScanCmd { SCAN, SECURITY, IMPROVE, SETUP, ERRORS, CLEAR_ERRORS, SELFTEST }
 
 class AppFacts(
     val pkg: String,
@@ -45,6 +45,10 @@ object PhoneScanLogic {
         "phone safe hai", "phone safe hai kya", "phone safe", "phone secure hai", "phone surakshit hai",
         "hacker check", "suspicious apps", "suspicious app", "suspicious apps check", "spyware check",
         "virus dhundo", "वायरस चेक", "वायरस स्कैन", "मैलवेयर चेक", "फोन सुरक्षित है", "फोन सुरक्षित है क्या"
+    )
+
+    private val SELFTEST_CORES: Set<String> = setOf(
+        "self test", "selftest", "full test", "system test", "self check", "apna test", "सेल्फ टेस्ट", "अपना टेस्ट", "पूरा टेस्ट"
     )
 
     fun tokens(text: String): List<String> =
@@ -87,6 +91,7 @@ object PhoneScanLogic {
             if (core in SECURITY_CORES) return ScanCmd.SECURITY
         }
         if (core in SCAN_CORES) return ScanCmd.SCAN
+        if (core in SELFTEST_CORES) return ScanCmd.SELFTEST
         return null
     }
 
