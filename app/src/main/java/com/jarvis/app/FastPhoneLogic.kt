@@ -19,7 +19,9 @@ enum class FastTarget(val label: String, val tiles: List<String>) {
     LOCATION("Location", listOf("location", "gps", "लोकेशन")),
     NFC("NFC", listOf("nfc")),
     BATTERY_SAVER("Battery saver", listOf("battery saver", "power saving", "power saver", "बैटरी सेवर")),
-    BRIGHTNESS("Brightness", emptyList())
+    BRIGHTNESS("Brightness", emptyList()),
+    TORCH("Torch", listOf("torch", "flashlight", "टॉर्च")),
+    VOLUME("Volume", emptyList())
 }
 
 class FastCmd(val target: FastTarget, val action: FastAction, val level: Int = -1)
@@ -28,7 +30,7 @@ object FastPhoneLogic {
 
     private val ON_WORDS = setOf(
         "on", "ऑन", "ओन", "chalu", "चालू", "start", "enable", "enabled", "shuru", "शुरू", "chalao", "चलाओ",
-        "kholo", "खोलो", "khol", "खोल", "laga", "lagao", "लगाओ", "activate"
+        "kholo", "खोलो", "khol", "खोल", "laga", "lagao", "लगाओ", "activate", "jala", "jalao", "जला", "जलाओ"
     )
     private val OFF_WORDS = setOf(
         "off", "ऑफ", "ओफ", "band", "bandh", "बंद", "बन्द", "stop", "disable", "disabled", "bujha", "bujhao",
@@ -44,6 +46,8 @@ object FastPhoneLogic {
     )
     private val MAX_SET = setOf("max", "maximum", "full", "puri", "poori", "pura", "पूरी", "फुल", "मैक्स")
     private val MIN_SET = setOf("min", "minimum", "lowest", "मिन")
+    private val MUTE_SET = setOf("mute", "म्यूट", "chup", "चुप", "silent", "साइलेंट")
+    private val NOT_TORCH = setOf("night", "mode", "backlight", "बैकलाइट", "traffic", "led", "नाइट")
     private val DOWN_SET = setOf("kam", "ghata", "ghatao", "low", "dim", "down", "dheema", "dhima", "कम", "घटाओ")
     private val UP_SET = setOf("zyada", "jyada", "badha", "badhao", "badhana", "high", "up", "increase", "tez", "ज्यादा", "ज़्यादा", "बढ़ाओ", "तेज")
 
@@ -83,6 +87,10 @@ object FastPhoneLogic {
         if (any("nfc", "एनएफसी")) found.add(FastTarget.NFC)
         if (any("saver", "saving", "सेवर")) found.add(FastTarget.BATTERY_SAVER)
         if (any("brightness", "ब्राइटनेस", "brightnes")) found.add(FastTarget.BRIGHTNESS)
+        val lightWord = any("light", "लाइट") && tk.size <= 5 && tk.none { it in NOT_TORCH } &&
+            (tk.any { it in ON_WORDS } || tk.any { it in OFF_WORDS })
+        if (any("torch", "टॉर्च", "flashlight", "फ्लैशलाइट", "tourch", "फ्लैश") || lightWord) found.add(FastTarget.TORCH)
+        if (any("volume", "वॉल्यूम", "वॉलयूम", "वोल्यूम", "साउंड", "sound")) found.add(FastTarget.VOLUME)
         if (found.size != 1) return null
         val t = found[0]
 
@@ -98,6 +106,18 @@ object FastPhoneLogic {
                 n != null -> FastCmd(t, FastAction.SET, n)
                 tk.any { it in MAX_SET } -> FastCmd(t, FastAction.SET, 100)
                 tk.any { it in MIN_SET } -> FastCmd(t, FastAction.SET, 5)
+                tk.any { it in DOWN_SET } -> FastCmd(t, FastAction.DOWN)
+                tk.any { it in UP_SET } -> FastCmd(t, FastAction.UP)
+                else -> null
+            }
+        }
+        if (t == FastTarget.VOLUME) {
+            val n = numberOf(tk)
+            return when {
+                n != null -> FastCmd(t, FastAction.SET, n)
+                tk.any { it in MUTE_SET } -> FastCmd(t, FastAction.OFF)
+                tk.any { it in MAX_SET } -> FastCmd(t, FastAction.SET, 100)
+                tk.any { it in MIN_SET } -> FastCmd(t, FastAction.SET, 10)
                 tk.any { it in DOWN_SET } -> FastCmd(t, FastAction.DOWN)
                 tk.any { it in UP_SET } -> FastCmd(t, FastAction.UP)
                 else -> null

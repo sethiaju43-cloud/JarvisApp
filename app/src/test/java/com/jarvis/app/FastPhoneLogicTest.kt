@@ -88,4 +88,18 @@ class FastPhoneLogicTest {
         assertNull(FastPhoneLogic.targetByKey("brightness"))
         assertNull(FastPhoneLogic.targetByKey("kuch aur"))
     }
+
+    @Test
+    fun torchAndVolume() {
+        check("लाइट ऑन करो", FastTarget.TORCH, FastAction.ON)
+        check("torch on karo", FastTarget.TORCH, FastAction.ON)
+        check("मेरे फोन का टॉर्च लाइट ऑफ करो", FastTarget.TORCH, FastAction.OFF)
+        check("टॉर्च जला दो", FastTarget.TORCH, FastAction.ON)
+        check("साउंड 50% करो फोन की वॉल्यूम", FastTarget.VOLUME, FastAction.SET, 50)
+        check("volume full karo", FastTarget.VOLUME, FastAction.SET, 100)
+        check("volume mute karo", FastTarget.VOLUME, FastAction.OFF)
+        check("volume kam karo", FastTarget.VOLUME, FastAction.DOWN)
+        check("volume zyada karo", FastTarget.VOLUME, FastAction.UP)
+        for (q in listOf("night light on karo", "light mode on karo", "volume", "light kitni hai")) assertNull(q, FastPhoneLogic.parse(q))
+    }
 }

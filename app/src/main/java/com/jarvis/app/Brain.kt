@@ -67,7 +67,25 @@ object Brain {
                 val o = arr.getJSONObject(i)
                 memory.add(Pair(o.getString("r"), o.getString("t")))
             }
+            dropPlaceholders()
         } catch (e: Exception) {
+        }
+    }
+
+    /** Purane versions ne yaad mein nakli jawab ("(phone ka kaam turant kiya gaya)") likh diye the; AI unhe dohrane lagta tha. Hata do. */
+    private fun dropPlaceholders() {
+        var i = 0
+        while (i < memory.size) {
+            val m = memory[i]
+            if (m.first == "model" && (m.second == "(phone ka kaam turant kiya gaya)" || m.second == "(local jawab diya gaya)")) {
+                memory.removeAt(i)
+                if (i > 0 && memory[i - 1].first == "user") {
+                    memory.removeAt(i - 1)
+                    i--
+                }
+            } else {
+                i++
+            }
         }
     }
 
@@ -614,14 +632,14 @@ object Brain {
         // PHONE-SCAN: phone scan / virus check / sudhaar / meri galti / error batao (bina API ke, sirf padhta hai)
         val scanReply = PhoneScan.handle(context, userText)
         if (scanReply != null) {
-            noteLocal(context, userText, "(local jawab diya gaya)")
+            noteLocal(context, userText, scanReply.lineSequence().first().take(200))
             return scanReply
         }
 
         // FAST-PHONE: hotspot/wifi/bluetooth/data/airplane/dnd/rotate/brightness seedha, AI ke bina (turant)
         val fastReply = FastPhone.handle(context, userText)
         if (fastReply != null) {
-            noteLocal(context, userText, "(phone ka kaam turant kiya gaya)")
+            noteLocal(context, userText, fastReply.take(200))
             return fastReply
         }
         // TOOLS-P17: model speed test (bina API ke, seedha har provider ko chhoti request)

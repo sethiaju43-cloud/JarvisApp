@@ -62,6 +62,8 @@ object FastPhone {
         val t = cmd.target
         if (cmd.action == FastAction.STATUS) return status(ctx, t)
         if (t == FastTarget.BRIGHTNESS) return brightness(ctx, cmd)
+        if (t == FastTarget.TORCH) return PhoneActions.interpret(ctx, if (cmd.action == FastAction.OFF) "ACTION: FLASH OFF" else "ACTION: FLASH ON")
+        if (t == FastTarget.VOLUME) return volume(ctx, cmd)
         val want = cmd.action == FastAction.ON
         val cur = readState(ctx, t)
         if (cur == want) return t.label + " pehle se " + word(want) + " hai 👍"
@@ -99,7 +101,7 @@ object FastPhone {
                 val wm = ctx.getSystemService(Context.WIFI_SERVICE) as WifiManager
                 wm.javaClass.getDeclaredMethod("isWifiApEnabled").invoke(wm) as? Boolean
             }
-            FastTarget.BRIGHTNESS -> null
+            FastTarget.BRIGHTNESS, FastTarget.TORCH, FastTarget.VOLUME -> null
         }
     } catch (e: Throwable) {
         null
@@ -112,6 +114,16 @@ object FastPhone {
                 "Brightness abhi lagbhag $p% hai"
             } catch (e: Exception) {
                 "Brightness pata nahi chal paayi"
+            }
+        }
+        if (t == FastTarget.VOLUME) {
+            return try {
+                val am = ctx.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
+                val max = am.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC)
+                val cur = am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC)
+                "Volume abhi lagbhag " + (if (max > 0) cur * 100 / max else 0) + "% hai"
+            } catch (e: Exception) {
+                "Volume pata nahi chal paayi"
             }
         }
         val s = readState(ctx, t) ?: return t.label + " ki halat main seedha nahi padh paati. 'ON karo' bolo, main tile se check kar lungi."
@@ -128,7 +140,7 @@ object FastPhone {
             return "✅ " + t.label + " " + word(want)
         }
         if (t == FastTarget.ROTATION) {
-            if (!Settings.System.canWrite(ctx)) return null
+            if (!Settings.System.canWrite(ctx)) return askWriteSettings(ctx, "Auto-rotate")
             Settings.System.putInt(ctx.contentResolver, Settings.System.ACCELEROMETER_ROTATION, if (want) 1 else 0)
             return "✅ " + t.label + " " + word(want)
         }
@@ -136,16 +148,7 @@ object FastPhone {
     }
 
     private fun brightness(ctx: Context, cmd: FastCmd): String {
-        if (!Settings.System.canWrite(ctx)) {
-            try {
-                val i = Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:" + ctx.packageName))
-                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                ctx.startActivity(i)
-            } catch (e: Exception) {
-                ErrorLog.record(ctx, "fast-brightness-perm", e)
-            }
-            return "Brightness badalne ke liye ek baar 'Modify system settings' allow karna padega. Page khol diya 👆 Jarvis ko ON karo, phir dobara bolo."
-        }
+        if (!Settings.System.canWrite(ctx)) return askWriteSettings(ctx, "Brightness")
         val cr = ctx.contentResolver
         val cur = FastPhoneLogic.percentFrom255(Settings.System.getInt(cr, Settings.System.SCREEN_BRIGHTNESS, 128))
         val next = FastPhoneLogic.nextBrightness(cur, cmd.action, cmd.level)
@@ -154,7 +157,42 @@ object FastPhone {
         return "✅ Brightness $cur% se $next% kar di"
     }
 
-    // ---------------- Quick Settings tile ----------------
+    private fun askWriteSettings(ctx: Context, what: String): String {
+        try {
+            val i = Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:" + ctx.packageName))
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            ctx.startActivity(i)
+        } catch (e: Exception) {
+            ErrorLog.record(ctx, "fast-write-perm", e)
+        }
+        return what + " badalne ke liye ek baar 'Modify system settings' allow karna padega. Page khol diya 👆 Jarvis ko ON karo, phir dobara bolo."
+    }
+
+    private fun volume(ctx: Context, cmd: FastCmd): String {
+        val arg = when (cmd.action) {
+            FastAction.SET -> cmd.level.coerceIn(0, 100).toString()
+            FastAction.UP -> "UP"
+            FastAction.DOWN -> "DOWN"
+            FastAction.OFF -> "MUTE"
+            else -> "MAX"
+        }
+        return PhoneActions.interpret(ctx, "ACTION: VOLUME " + arg)
+    }
+
+    // ---------------- Quick Settings tile (pages swipe karke) ----------------
+
+    private fun pageKey(t: FastTarget): String = "tile_off_" + t.name
+
+    // Quick Settings abhi kis page par hai (page 0 se kitne swipe door), band karne se pehle wapas laane ke liye
+    @Volatile
+    private var lastPos = 0
+
+    private fun rememberPage(ctx: Context, t: FastTarget, page: Int) {
+        try {
+            Prefs.setStr(ctx, pageKey(t), page.toString())
+        } catch (e: Exception) {
+        }
+    }
 
     private fun waitTile(svc: JarvisAccessibilityService, t: FastTarget, maxMs: Long): JarvisAccessibilityService.TileHit? {
         val end = System.currentTimeMillis() + maxMs
@@ -164,6 +202,73 @@ object FastPhone {
             Thread.sleep(150)
         }
         return null
+    }
+
+    private fun waitAnyTile(svc: JarvisAccessibilityService) {
+        val end = System.currentTimeMillis() + 2500L
+        while (System.currentTimeMillis() < end) {
+            if (PhoneScanLogic.matchTiles(svc.readScreenText()).isNotEmpty()) return
+            Thread.sleep(150)
+        }
+    }
+
+    /**
+     * Quick Settings khuli ho tab tile dhundo. Pehle yaad rakha hua page, phir 1, 2 page aage, phir pichhe.
+     * Mile to us page ka number yaad rakho. Aakhir mein page 0 par wapas aa jao.
+     */
+    private fun findTileAcrossPages(ctx: Context, svc: JarvisAccessibilityService, t: FastTarget): JarvisAccessibilityService.TileHit? {
+        val remembered = (Prefs.str(ctx, pageKey(t), "0").toIntOrNull() ?: 0).coerceIn(-3, 3)
+        val order = ArrayList<Int>()
+        order.add(remembered)
+        for (o in listOf(0, 1, 2, -1, -2)) if (o !in order) order.add(o)
+        var pos = 0
+        var first = true
+        for (off in order) {
+            while (pos < off) {
+                svc.swipeTilesPage(true)
+                pos++
+                Thread.sleep(400)
+            }
+            while (pos > off) {
+                svc.swipeTilesPage(false)
+                pos--
+                Thread.sleep(400)
+            }
+            lastPos = pos
+            val h = waitTile(svc, t, if (first) 1800L else 700L)
+            first = false
+            if (h != null) {
+                rememberPage(ctx, t, off)
+                return h
+            }
+        }
+        return null
+    }
+
+    /** Saare Quick Settings pages (max 3) dekhkar batao kaunsa tile kis page par hai. Kuch dabata nahi. */
+    fun mapTiles(ctx: Context, svc: JarvisAccessibilityService): Map<FastTarget, Pair<Int, JarvisAccessibilityService.TileHit>> {
+        val found = LinkedHashMap<FastTarget, Pair<Int, JarvisAccessibilityService.TileHit>>()
+        waitAnyTile(svc)
+        var page = 0
+        while (true) {
+            for (t in FastTarget.values()) {
+                if (t.tiles.isEmpty() || found.containsKey(t)) continue
+                val h = svc.findTile(t.tiles)
+                if (h != null) {
+                    found[t] = Pair(page, h)
+                    rememberPage(ctx, t, page)
+                }
+            }
+            if (page >= 2) break
+            svc.swipeTilesPage(true)
+            Thread.sleep(500)
+            page++
+        }
+        for (i in 0 until page) {
+            svc.swipeTilesPage(false)
+            Thread.sleep(350)
+        }
+        return found
     }
 
     /** true = ho gaya, false = nahi hua, null = pakka pata nahi */
@@ -183,6 +288,19 @@ object FastPhone {
 
     private fun closeShade(svc: JarvisAccessibilityService, t: FastTarget) {
         try {
+            // Pehle page 0 par laao (agle baar Quick Settings wahin se khule), phir band karo
+            var p = lastPos
+            lastPos = 0
+            while (p > 0) {
+                svc.swipeTilesPage(false)
+                p--
+                Thread.sleep(300)
+            }
+            while (p < 0) {
+                svc.swipeTilesPage(true)
+                p++
+                Thread.sleep(300)
+            }
             svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
             Thread.sleep(300)
             if (svc.findTile(t.tiles) != null) {
@@ -199,22 +317,32 @@ object FastPhone {
         CommandHandler.petHidden(true)
         try {
             svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS)
-            val hit = waitTile(svc, t, 2500)
+            val hit = findTileAcrossPages(ctx, svc, t)
             if (hit == null) {
-                ErrorLog.recordText(ctx, "fast-miss-" + t.name, "tile nahi mila. screen: " + svc.readScreenText().replace("\n", " | ").take(200))
+                ErrorLog.recordText(ctx, "fast-miss-" + t.name, "tile kisi page par nahi mila. screen: " + svc.readScreenText().replace("\n", " | ").take(200))
                 closeShade(svc, t)
-                return t.label + " ka tile nahi mila 😕 'error batao' bolo, wahan likha hoga screen par kya tha. Wo mujhe (Claude ko) bhej do."
+                return t.label + " ka tile saare pages dekhne par bhi nahi mila 😕 'self test' bolo aur uska text mujhe (Claude ko) bhej do."
             }
             if (hit.on != null && hit.on == want) {
                 closeShade(svc, t)
                 return t.label + " pehle se " + word(want) + " hai 👍"
             }
-            if (!svc.clickTile(t.tiles)) {
-                ErrorLog.recordText(ctx, "fast-click-" + t.name, "tile mila par click nahi hua: " + hit.label)
-                closeShade(svc, t)
-                return t.label + " ka tile mila par dab nahi paaya 😕"
+            val clicked = svc.clickTile(t.tiles)
+            var ok: Boolean? = null
+            if (clicked) ok = waitState(ctx, svc, t, want, 1800)
+            val canVerify = readState(ctx, t) != null || hit.on != null
+            if (!clicked || (ok != true && canVerify)) {
+                // ACTION_CLICK kaam na kare to seedha ungli se tile par tap
+                val c = svc.tileCenter(t.tiles)
+                if (c != null) {
+                    svc.tapAt(c.first, c.second)
+                    ok = waitState(ctx, svc, t, want, 2000)
+                } else if (!clicked) {
+                    ErrorLog.recordText(ctx, "fast-click-" + t.name, "tile mila par dab nahi paaya: " + hit.label)
+                    closeShade(svc, t)
+                    return t.label + " ka tile mila par dab nahi paaya 😕"
+                }
             }
-            val ok = waitState(ctx, svc, t, want, 2000)
             closeShade(svc, t)
             return when (ok) {
                 true -> "✅ " + t.label + " " + word(want)

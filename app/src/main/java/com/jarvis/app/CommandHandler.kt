@@ -190,12 +190,12 @@ object CommandHandler {
         synchronized(handleLock) {
             val fast = FastPhone.handle(context, raw)
             if (fast != null) {
-                Brain.noteLocal(context, raw, "(phone ka kaam turant kiya gaya)")
+                Brain.noteLocal(context, raw, fast.take(200))
                 return fast
             }
             val scan = PhoneScan.handle(context, raw)
             if (scan != null) {
-                Brain.noteLocal(context, raw, "(local jawab diya gaya)")
+                Brain.noteLocal(context, raw, scan.lineSequence().first().take(200))
                 return scan
             }
             val r = handleInner(context, raw)

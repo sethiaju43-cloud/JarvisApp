@@ -367,8 +367,17 @@ class JarvisAccessibilityService : AccessibilityService() {
         }
     }
 
-    /** Quick Settings tile ka naam aur uski halat: on = true/false, pata nahi = null */
+    /** Quick Settings ka tile aur uski halat: on = true/false, pata nahi = null */
     class TileHit(val label: String, val on: Boolean?)
+
+    private fun tileLabels(n: AccessibilityNodeInfo): List<String> {
+        val out = ArrayList<String>()
+        val t = n.text?.toString()?.trim()
+        if (!t.isNullOrEmpty()) out.add(t.lowercase())
+        val d = n.contentDescription?.toString()?.trim()
+        if (!d.isNullOrEmpty()) out.add(d.lowercase())
+        return out
+    }
 
     private fun bestTileNode(names: List<String>): AccessibilityNodeInfo? {
         val root = activeRoot() ?: return null
@@ -378,13 +387,19 @@ class JarvisAccessibilityService : AccessibilityService() {
         var bestScore = 0
         for (n in all) {
             if (!n.isVisibleToUser) continue
-            val label = labelOf(n).lowercase()
-            if (label.isEmpty() || label.length > 60) continue
+            val labels = ArrayList<String>(tileLabels(n))
+            val p = n.parent
+            if (p != null && p.isClickable) {
+                for (x in tileLabels(p)) if (x !in labels) labels.add(x)
+            }
             var score = 0
-            for (w in names) {
-                if (label == w) score = maxOf(score, 100)
-                else if (label.startsWith(w)) score = maxOf(score, 80)
-                else if (label.contains(w)) score = maxOf(score, 50)
+            for (label in labels) {
+                if (label.isEmpty() || label.length > 80) continue
+                for (w in names) {
+                    if (label == w) score = maxOf(score, 100)
+                    else if (label.startsWith(w)) score = maxOf(score, 80)
+                    else if (label.contains(w)) score = maxOf(score, 50)
+                }
             }
             if (score == 0) continue
             if (n.isClickable || hasClickableParent(n)) score += 10
@@ -430,13 +445,14 @@ class JarvisAccessibilityService : AccessibilityService() {
     fun findTile(names: List<String>): TileHit? {
         try {
             val b = bestTileNode(names) ?: return null
-            return TileHit(labelOf(b), tileOn(b))
+            val label = tileLabels(b).firstOrNull() ?: ""
+            return TileHit(label, tileOn(b))
         } catch (e: Exception) {
             return null
         }
     }
 
-    /** Naam ki list wala tile dabao. true = dab gaya */
+    /** Naam ki list wala tile dabao (ACTION_CLICK). true = dab gaya */
     fun clickTile(names: List<String>): Boolean {
         try {
             val b = bestTileNode(names) ?: return false
@@ -451,6 +467,45 @@ class JarvisAccessibilityService : AccessibilityService() {
         } catch (e: Exception) {
             return false
         }
+    }
+
+    /** Tile ka beech ka point (ungli se tap karne ke liye). Na mile to null */
+    fun tileCenter(names: List<String>): Pair<Float, Float>? {
+        try {
+            val b = bestTileNode(names) ?: return null
+            var cur: AccessibilityNodeInfo? = b
+            var d = 0
+            while (cur != null && d < 8) {
+                if (cur.isClickable) break
+                cur = cur.parent
+                d++
+            }
+            val node = cur ?: b
+            val r = Rect()
+            node.getBoundsInScreen(r)
+            if (r.width() <= 0 || r.height() <= 0) return null
+            return Pair(r.exactCenterX(), r.exactCenterY())
+        } catch (e: Exception) {
+            return null
+        }
+    }
+
+    /** Quick Settings ka page badlo: next = true to agla page (ungli dayen se bayen) */
+    fun swipeTilesPage(next: Boolean) {
+        val dm = resources.displayMetrics
+        val w = dm.widthPixels
+        val h = dm.heightPixels
+        val y = h * 0.27f
+        val from = if (next) w * 0.85f else w * 0.15f
+        val to = if (next) w * 0.15f else w * 0.85f
+        val path = Path().apply {
+            moveTo(from, y)
+            lineTo(to, y)
+        }
+        val g = GestureDescription.Builder()
+            .addStroke(GestureDescription.StrokeDescription(path, 0, 250))
+            .build()
+        dispatchGesture(g, null, null)
     }
 
     /** Screenshot lo (sirf background thread se bulao). Na mile to null */

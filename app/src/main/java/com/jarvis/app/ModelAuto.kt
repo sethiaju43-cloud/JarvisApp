@@ -14,8 +14,15 @@ object ModelAuto {
     private val skip = listOf(
         "embed", "tts", "whisper", "audio", "imagen", "image", "veo", "live", "transcribe", "moderation",
         "guard", "safeguard", "robotics", "aqa", "learnlm", "computer-use", "dall", "rerank", "ocr",
-        "deep-research", "speech", "vision-preview"
+        "deep-research", "speech", "vision-preview",
+        // awaaz / coding ke khaas models, aam baat-cheet aur phone ke kaam ke liye nahi
+        "voxtral", "codestral", "devstral"
     )
+
+    // Bahut chhote models (3B se kam) aksar galat kaam karte hain aur "kar diya" jhooth bol dete hain
+    private val tinyRegex = Regex("(^|[-_/:])(0\\.[0-9]+|[1-3](\\.[0-9]+)?)b([^a-z0-9]|$)")
+
+    fun isTiny(name: String): Boolean = tinyRegex.containsMatchIn(name.lowercase())
 
     private val versionRegex = Regex("(\\d+(?:\\.\\d+)?)")
 
@@ -74,7 +81,10 @@ object ModelAuto {
      * max = ek provider ke kitne models (tier) rakhne hain.
      */
     fun order(providerId: String, names: List<String>, strongFirst: Boolean, max: Int): List<String> {
-        val cands = names.map { it.trim() }.filter { isChatModel(providerId, it) }.distinct()
+        val all = names.map { it.trim() }.filter { isChatModel(providerId, it) }.distinct()
+        // Bade models kam se kam 2 hon to chhote hata do, warna jo hain wahi chalao
+        val big = all.filter { !isTiny(it) }
+        val cands = if (big.size >= 2) big else all
         if (!strongFirst) return fastOrder(providerId, cands, max)
         val cmp = Comparator<String> { a, b ->
             val sa = score(providerId, a)

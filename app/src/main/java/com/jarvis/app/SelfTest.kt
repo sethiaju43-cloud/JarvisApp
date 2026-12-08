@@ -51,7 +51,7 @@ object SelfTest {
         // 2) Phone ki halat padhna
         sb.append("\n2) Phone ki halat (seedha padh paati hun?)\n")
         for (t in FastTarget.values()) {
-            if (t == FastTarget.BRIGHTNESS) continue
+            if (t == FastTarget.BRIGHTNESS || t == FastTarget.TORCH || t == FastTarget.VOLUME) continue
             val s = FastPhone.readState(ctx, t)
             sb.append("   ").append(mark(s != null)).append(t.label).append(": ").append(word(s)).append("\n")
         }
@@ -99,16 +99,12 @@ object SelfTest {
         CommandHandler.petHidden(true)
         try {
             svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS)
-            var waited = 0
-            while (waited < 2500 && PhoneScanLogic.matchTiles(svc.readScreenText()).isEmpty()) {
-                Thread.sleep(200)
-                waited += 200
-            }
+            val map = FastPhone.mapTiles(ctx, svc)
             for (t in FastTarget.values()) {
                 if (t.tiles.isEmpty()) continue
-                val h = svc.findTile(t.tiles)
-                sb.append("   ").append(mark(h != null)).append(t.label)
-                if (h != null) sb.append(" (tile: ").append(h.label).append(", ").append(word(h.on)).append(")")
+                val e = map[t]
+                sb.append("   ").append(mark(e != null)).append(t.label)
+                if (e != null) sb.append(" (page ").append(e.first + 1).append(", tile: ").append(e.second.label).append(", ").append(word(e.second.on)).append(")")
                 sb.append("\n")
             }
             val sample = svc.readScreenText().replace("\n", " | ").take(160)
