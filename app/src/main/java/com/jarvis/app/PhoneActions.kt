@@ -300,6 +300,7 @@ object PhoneActions {
         if (want.length < 2) return null
         var best: Pair<String, String>? = null
         var bestScore = 0
+        val scored = ArrayList<Pair<String, Int>>()
         val cursor = context.contentResolver.query(
             ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
             arrayOf(
@@ -321,12 +322,14 @@ object PhoneActions {
                 } else if (l.contains(want)) {
                     score = 2
                 }
+                if (score > 0) scored.add(Pair(n, score))
                 if (score > bestScore) {
                     best = Pair(n, num)
                     bestScore = score
                 }
             }
         }
+        if (CommandFixLogic.ambiguousNames(scored) != null) return null
         return best
     }
 

@@ -94,6 +94,14 @@ object CommandHandler {
 
     private var scrollToken = 0
 
+    // "bhool jao" ke baad confirm ka intezaar (waqt, 0 = kuch nahi)
+    @Volatile
+    private var pendingWipeAt = 0L
+
+    // Contact mein ek jaise kai naam mile to unki list (poochhne ke liye)
+    @Volatile
+    private var lastAmbiguous: String? = null
+
     private fun nap(ms: Long) {
         try {
             Thread.sleep(ms)
@@ -128,7 +136,10 @@ object CommandHandler {
 
     private fun normalize(raw: String): String {
         var s = raw.lowercase().trim()
+        val music = CommandFixLogic.hasMusicHint(raw)
         for ((a, b) in replacements) {
+            // gaana/video chalane ki baat ho to "chalao/chalu/shuru" = app kholna nahi
+            if (music && (a == "चलाओ" || a == "चालू" || a == "शुरू")) continue
             s = s.replace(a, b)
         }
         s = s.replace(Regex("[,.!?।]"), " ")
@@ -153,14 +164,8 @@ object CommandHandler {
     /** Kya user screen padhne / dekhne ko keh raha hai? (vaakya kitna bhi lamba ho) */
     fun wantsScreen(raw: String): Boolean {
         val t = normalize(raw)
-        if (t.contains("padhai")) return false
-        if (t.contains("padh")) return true
-        if (t.contains("screen")) return true
-        if (t.contains("likha")) return true
-        if (t.contains("kiska") || t.contains("kiski") || t.contains("kiske")) return true
-        if (t.contains("dikh") && (t.contains("kya") || t.contains("kaun"))) return true
-        if (t.contains("number") && t.contains("call")) return true
-        return false
+        val words = t.split(" ").filter { it.isNotBlank() }
+        return CommandFixLogic.wantsScreen(t, words)
     }
 
     /** Kya vaakya mein kai kaam jude hue hain (aur, phir, ya 2+ alag kaam ke shabd)? */
@@ -183,6 +188,16 @@ object CommandHandler {
 
     fun handle(context: Context, raw: String): String? {
         synchronized(handleLock) {
+            val fast = FastPhone.handle(context, raw)
+            if (fast != null) {
+                Brain.noteLocal(context, raw, "(phone ka kaam turant kiya gaya)")
+                return fast
+            }
+            val scan = PhoneScan.handle(context, raw)
+            if (scan != null) {
+                Brain.noteLocal(context, raw, "(local jawab diya gaya)")
+                return scan
+            }
             val r = handleInner(context, raw)
             if (r != null) Brain.noteLocal(context, raw, r)
             return r
@@ -194,11 +209,19 @@ object CommandHandler {
         val words = t.split(" ").filter { it.isNotBlank() }
         val wordCount = words.size
 
-        // Sab kuch bhulwana
-        if (wordCount <= 5 && t.contains("bhool jao")) {
-            Brain.clearMemory(context)
-            ChatStore.clear(context)
-            return "Theek hai jaan, sab bhool gayi 🙈"
+        // Sab kuch bhulwana: pehle poochhti hai, "haan" bologe tabhi mitati hai
+        if (pendingWipeAt > 0L) {
+            val fresh = System.currentTimeMillis() - pendingWipeAt < 30000L
+            pendingWipeAt = 0L
+            if (fresh && CommandFixLogic.isYes(words)) {
+                Brain.clearMemory(context)
+                ChatStore.clear(context)
+                return "Theek hai jaan, sab bhool gayi 🙈"
+            }
+        }
+        if (CommandFixLogic.isWipeCommand(words)) {
+            pendingWipeAt = System.currentTimeMillis()
+            return "Pakka? Meri poori yaad aur chat mita dun? 'haan' bolo ya 'nahi' 🗑️"
         }
 
         // SMS ka kaam Gemini karega (message ke andar back/home jaise shabd ho sakte hain)
@@ -244,31 +267,32 @@ object CommandHandler {
         if (t.contains("selfie") || t.contains("photo")) return null
 
         // Phone control (Accessibility chahiye) - sirf chhote commands par
-        val isControl = t.contains("back") || t.contains("home") ||
-            t.contains("scroll") || t.contains("click") || t.contains("tap") ||
-            t.contains("recent") || t.contains("peeche")
+        val isControl = CommandFixLogic.hasWord(words, "back") || CommandFixLogic.hasWord(words, "home") ||
+            CommandFixLogic.hasWord(words, "scroll") || CommandFixLogic.hasWord(words, "click") ||
+            CommandFixLogic.hasWord(words, "tap") || CommandFixLogic.hasWord(words, "recent") ||
+            CommandFixLogic.hasWord(words, "peeche")
 
         if (isControl && wordCount <= 6) {
             val svc = JarvisAccessibilityService.instance
                 ?: return "Accessibility atak gayi 😕 Settings mein Jarvis Phone Control ek baar OFF phir ON karo"
 
             return when {
-                t.contains("back") || t.contains("peeche") -> {
+                words.contains("back") || words.contains("peeche") -> {
                     svc.goBack(); "Back kar diya!"
                 }
-                t.contains("home") -> {
+                words.contains("home") -> {
                     svc.goHome(); "Home par aa gaye!"
                 }
-                t.contains("recent") -> {
+                words.contains("recent") -> {
                     svc.openRecents(); "Recent apps khol diye!"
                 }
-                t.contains("scroll") || t.contains("neeche") || t.contains("upar") -> {
+                words.contains("scroll") || words.contains("neeche") || words.contains("upar") -> {
                     val up = t.contains("upar") || t.contains(" up")
                     val n = scrollCount(t)
                     repeatScroll(up, n)
                     (if (up) "Upar" else "Neeche") + " scroll kar rahi hun 📜"
                 }
-                t.contains("click") || t.contains("tap") -> {
+                words.contains("click") || words.contains("tap") -> {
                     val name = cleanName(t)
                     if (name.isBlank()) {
                         svc.tapCenter(); "Tap kar diya!"
@@ -466,7 +490,11 @@ object CommandHandler {
                 }
             }
         }
-        if (number == null) return "'" + target + "' naam ka contact nahi mila 😕"
+        if (number == null) {
+            val amb = lastAmbiguous
+            if (amb != null) return "Kaunsa? $amb. Poora naam bolo 📒"
+            return "'" + target + "' naam ka contact nahi mila 😕"
+        }
 
         return try {
             val sm: SmsManager = if (Build.VERSION.SDK_INT >= 31) {
@@ -591,6 +619,7 @@ object CommandHandler {
             return "Screen par mujhe number nahi dikha. Number bolkar batao 📞"
         }
 
+        lastAmbiguous = null
         // 3) Naam hai to Contacts mein dhundo (agar permission hai)
         if (hasContacts(context)) {
             for (n in target.split("|")) {
@@ -598,6 +627,9 @@ object CommandHandler {
                 if (c != null) return placeCall(context, c.second, c.first)
             }
         }
+
+        val ambiguous = lastAmbiguous
+        if (ambiguous != null) return "Kaunsa? $ambiguous. Poora naam bolo 📒"
 
         // 4) Naam screen par dikh raha ho (dialer ya contacts list) to us par tap karo
         val svc = JarvisAccessibilityService.instance
@@ -642,6 +674,8 @@ object CommandHandler {
         if (want.length < 2) return null
         var best: Pair<String, String>? = null
         var bestScore = 0
+        val scored = ArrayList<Pair<String, Int>>()
+        lastAmbiguous = null
         val cursor = context.contentResolver.query(
             ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
             arrayOf(
@@ -663,11 +697,17 @@ object CommandHandler {
                 } else if (l.contains(want)) {
                     score = 2
                 }
+                if (score > 0) scored.add(Pair(n, score))
                 if (score > bestScore) {
                     best = Pair(n, num)
                     bestScore = score
                 }
             }
+        }
+        val amb = CommandFixLogic.ambiguousNames(scored)
+        if (amb != null) {
+            lastAmbiguous = amb.joinToString(" ya ")
+            return null
         }
         return best
     }
