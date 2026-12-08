@@ -69,6 +69,12 @@ object FastPhone {
         if (cur == want) return t.label + " pehle se " + word(want) + " hai 👍"
         val d = direct(ctx, t, want)
         if (d != null) return d
+        // 1) Settings ka sahi page kholkar switch dabana (Maya jaisa), 2) na ho paye to Quick Settings tile
+        val spec = FastPhoneLogic.specFor(t)
+        if (spec != null) {
+            val r = viaSettingsPage(ctx, t, want, spec)
+            if (r != null) return r
+        }
         return viaTile(ctx, t, want)
     }
 
@@ -177,6 +183,134 @@ object FastPhone {
             else -> "MAX"
         }
         return PhoneActions.interpret(ctx, "ACTION: VOLUME " + arg)
+    }
+
+    // ---------------- Settings page ka switch (Maya ka tareeka) ----------------
+
+    private fun launchSettings(svc: JarvisAccessibilityService, action: String): Boolean {
+        return try {
+            val i = if (action.startsWith("component:")) {
+                val c = action.removePrefix("component:").split("/")
+                Intent().setClassName(c[0], c[1])
+            } else {
+                Intent(action)
+            }
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            svc.startActivity(i)
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    private fun backN(svc: JarvisAccessibilityService, n: Int) {
+        try {
+            for (i in 0 until n) {
+                svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+                Thread.sleep(350)
+            }
+        } catch (e: Exception) {
+        }
+    }
+
+    private fun waitScreenHas(svc: JarvisAccessibilityService, labels: List<String>, maxMs: Long): Boolean {
+        val end = System.currentTimeMillis() + maxMs
+        while (System.currentTimeMillis() < end) {
+            val t = svc.readScreenText().lowercase().replace('\u2011', '-').replace('\u2010', '-')
+            if (labels.any { t.contains(it) }) return true
+            Thread.sleep(150)
+        }
+        return false
+    }
+
+    private fun pollSwitch(svc: JarvisAccessibilityService, labels: List<String>, maxMs: Long): JarvisAccessibilityService.SwitchHit? {
+        val end = System.currentTimeMillis() + maxMs
+        var last: JarvisAccessibilityService.SwitchHit? = null
+        while (System.currentTimeMillis() < end) {
+            val h = svc.findSwitch(labels)
+            if (h != null) {
+                last = h
+                if (h.hasSwitch) return h
+            }
+            Thread.sleep(150)
+        }
+        return last
+    }
+
+    private fun waitSwitch(ctx: Context, svc: JarvisAccessibilityService, t: FastTarget, labels: List<String>, want: Boolean, maxMs: Long): Boolean? {
+        val end = System.currentTimeMillis() + maxMs
+        var sawAny = false
+        while (System.currentTimeMillis() < end) {
+            val s = readState(ctx, t) ?: svc.findSwitch(labels)?.checked
+            if (s != null) {
+                sawAny = true
+                if (s == want) return true
+            }
+            Thread.sleep(200)
+        }
+        return if (sawAny) false else null
+    }
+
+    /**
+     * Settings ka sahi page/panel kholo, wahan us setting ka switch dhundo, dabao, dobara check karo, wapas aao.
+     * null = ye raasta nahi chala (page/switch nahi mila): tab Quick Settings tile ka raasta try hoga.
+     */
+    private fun viaSettingsPage(ctx: Context, t: FastTarget, want: Boolean, spec: SettingSpec): String? {
+        val svc = JarvisAccessibilityService.instance ?: return null
+        CommandHandler.petHidden(true)
+        var depth = 0
+        try {
+            var opened = false
+            for (a in spec.intents) {
+                if (!launchSettings(svc, a)) continue
+                if (waitScreenHas(svc, spec.labels, 2500L)) {
+                    opened = true
+                    break
+                }
+                svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+                Thread.sleep(350)
+            }
+            if (!opened) {
+                ErrorLog.recordText(ctx, "fast-page-" + t.name, "settings page nahi khula ya label nahi dikha")
+                return null
+            }
+            var hit = pollSwitch(svc, spec.labels, 1800L)
+            while ((hit == null || !hit.hasSwitch) && depth < 2) {
+                if (!svc.clickRow(spec.labels)) break
+                depth++
+                Thread.sleep(800)
+                hit = pollSwitch(svc, spec.labels, 1800L)
+            }
+            if (hit == null || !hit.hasSwitch) {
+                ErrorLog.recordText(ctx, "fast-switch-" + t.name, "switch nahi mila. screen: " + svc.readScreenText().replace("\n", " | ").take(200))
+                backN(svc, depth + 1)
+                return null
+            }
+            if (hit.checked == want) {
+                backN(svc, depth + 1)
+                return t.label + " pehle se " + word(want) + " hai 👍"
+            }
+            if (!svc.clickSwitch(spec.labels)) {
+                backN(svc, depth + 1)
+                return null
+            }
+            val ok = waitSwitch(ctx, svc, t, spec.labels, want, 2200L)
+            backN(svc, depth + 1)
+            return when (ok) {
+                true -> "✅ " + t.label + " " + word(want)
+                false -> {
+                    ErrorLog.recordText(ctx, "fast-nochange-" + t.name, "switch dabaya par " + word(want) + " nahi hua")
+                    "⚠️ Switch dabaya par " + t.label + " " + word(want) + " nahi hua. 'error batao' dekho."
+                }
+                null -> "Switch daba diya par pakka pata nahi chal raha ki " + t.label + " " + word(want) + " hua ya nahi 🤔"
+            }
+        } catch (e: Exception) {
+            ErrorLog.record(ctx, "fast-page-" + t.name, e)
+            backN(svc, depth + 1)
+            return null
+        } finally {
+            CommandHandler.petHidden(false)
+        }
     }
 
     // ---------------- Quick Settings tile (pages swipe karke) ----------------

@@ -373,10 +373,140 @@ class JarvisAccessibilityService : AccessibilityService() {
     private fun tileLabels(n: AccessibilityNodeInfo): List<String> {
         val out = ArrayList<String>()
         val t = n.text?.toString()?.trim()
-        if (!t.isNullOrEmpty()) out.add(t.lowercase())
+        if (!t.isNullOrEmpty()) out.add(normLabel(t))
         val d = n.contentDescription?.toString()?.trim()
-        if (!d.isNullOrEmpty()) out.add(d.lowercase())
+        if (!d.isNullOrEmpty()) out.add(normLabel(d))
         return out
+    }
+
+    // Android ke naam mein "Wi‑Fi" ka hyphen alag type ka hota hai; sab ko seedha "-" bana do
+    private fun normLabel(s: String): String =
+        s.lowercase().replace('\u2011', '-').replace('\u2010', '-').replace('\u2013', '-')
+
+    private fun scoreNode(n: AccessibilityNodeInfo, names: List<String>): Int {
+        var score = 0
+        for (label in tileLabels(n)) {
+            if (label.isEmpty() || label.length > 80) continue
+            for (w in names) {
+                if (label == w) score = maxOf(score, 100)
+                else if (label.startsWith(w)) score = maxOf(score, 80)
+                else if (label.contains(w)) score = maxOf(score, 50)
+            }
+        }
+        return score
+    }
+
+    /** Settings page par ek row ka switch: checked = on/off, hasSwitch = row mein switch mila ya nahi */
+    class SwitchHit(val label: String, val checked: Boolean?, val hasSwitch: Boolean)
+
+    private fun collectCheckables(n: AccessibilityNodeInfo, out: MutableList<AccessibilityNodeInfo>, depth: Int) {
+        if (depth > 6) return
+        if (n.isCheckable) out.add(n)
+        for (i in 0 until n.childCount) {
+            val c = n.getChild(i) ?: continue
+            collectCheckables(c, out, depth + 1)
+        }
+    }
+
+    /** Is label wali row ka switch (usi row ka, doosri row ka nahi). Na mile to null */
+    private fun switchNear(n: AccessibilityNodeInfo): AccessibilityNodeInfo? {
+        if (n.isCheckable) return n
+        val nr = Rect()
+        n.getBoundsInScreen(nr)
+        var cur: AccessibilityNodeInfo? = n.parent
+        var up = 0
+        while (cur != null && up < 4) {
+            val found = ArrayList<AccessibilityNodeInfo>()
+            collectCheckables(cur, found, 0)
+            if (found.isNotEmpty()) {
+                var best: AccessibilityNodeInfo? = null
+                var bd = Int.MAX_VALUE
+                for (c in found) {
+                    val r = Rect()
+                    c.getBoundsInScreen(r)
+                    val d = Math.abs(r.centerY() - nr.centerY())
+                    if (d < bd) {
+                        bd = d
+                        best = c
+                    }
+                }
+                return if (best != null && bd <= 110) best else null
+            }
+            cur = cur.parent
+            up++
+        }
+        return null
+    }
+
+    private fun labelCandidates(names: List<String>): List<AccessibilityNodeInfo> {
+        val root = activeRoot() ?: return emptyList()
+        val all = ArrayList<AccessibilityNodeInfo>()
+        collectNodes(root, all, 0)
+        val scored = ArrayList<Pair<Int, AccessibilityNodeInfo>>()
+        for (n in all) {
+            if (!n.isVisibleToUser) continue
+            val s = scoreNode(n, names)
+            if (s > 0) scored.add(Pair(s, n))
+        }
+        scored.sortByDescending { it.first }
+        return scored.map { it.second }
+    }
+
+    private fun switchFor(names: List<String>): AccessibilityNodeInfo? {
+        for (n in labelCandidates(names)) {
+            val sw = switchNear(n)
+            if (sw != null) return sw
+        }
+        return null
+    }
+
+    fun findSwitch(names: List<String>): SwitchHit? {
+        try {
+            val cands = labelCandidates(names)
+            if (cands.isEmpty()) return null
+            for (n in cands) {
+                val sw = switchNear(n)
+                if (sw != null) return SwitchHit(tileLabels(n).firstOrNull() ?: "", sw.isChecked, true)
+            }
+            return SwitchHit(tileLabels(cands[0]).firstOrNull() ?: "", null, false)
+        } catch (e: Exception) {
+            return null
+        }
+    }
+
+    private fun clickNodeOrParent(start: AccessibilityNodeInfo): Boolean {
+        var cur: AccessibilityNodeInfo? = start
+        var d = 0
+        while (cur != null && d < 4) {
+            if (cur.isClickable) return cur.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+            cur = cur.parent
+            d++
+        }
+        val r = Rect()
+        start.getBoundsInScreen(r)
+        if (r.width() <= 0 || r.height() <= 0) return false
+        tapAt(r.exactCenterX(), r.exactCenterY())
+        return true
+    }
+
+    /** Label wali row ka switch dabao. true = dab gaya */
+    fun clickSwitch(names: List<String>): Boolean {
+        try {
+            val sw = switchFor(names) ?: return false
+            return clickNodeOrParent(sw)
+        } catch (e: Exception) {
+            return false
+        }
+    }
+
+    /** Switch wali nahi, aage ke page ki row ho to use kholo */
+    fun clickRow(names: List<String>): Boolean {
+        try {
+            val n = labelCandidates(names).firstOrNull() ?: return false
+            return clickNodeOrParent(n)
+        } catch (e: Exception) {
+            return false
+        }
     }
 
     private fun bestTileNode(names: List<String>): AccessibilityNodeInfo? {

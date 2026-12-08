@@ -3,6 +3,7 @@ package com.jarvis.app
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FastPhoneLogicTest {
@@ -101,5 +102,29 @@ class FastPhoneLogicTest {
         check("volume kam karo", FastTarget.VOLUME, FastAction.DOWN)
         check("volume zyada karo", FastTarget.VOLUME, FastAction.UP)
         for (q in listOf("night light on karo", "light mode on karo", "volume", "light kitni hai")) assertNull(q, FastPhoneLogic.parse(q))
+    }
+
+    @Test
+    fun settingSpecs() {
+        for (t in listOf(
+            FastTarget.WIFI, FastTarget.BLUETOOTH, FastTarget.MOBILE_DATA, FastTarget.AIRPLANE,
+            FastTarget.LOCATION, FastTarget.NFC, FastTarget.HOTSPOT, FastTarget.BATTERY_SAVER, FastTarget.DND
+        )) {
+            val sp = FastPhoneLogic.specFor(t)
+            assertNotNull(t.name, sp)
+            assertTrue(t.name, sp!!.labels.isNotEmpty() && sp.intents.isNotEmpty())
+            assertTrue(t.name, sp.labels.all { it == it.lowercase() })
+        }
+        for (t in listOf(FastTarget.ROTATION, FastTarget.BRIGHTNESS, FastTarget.TORCH, FastTarget.VOLUME)) {
+            assertNull(t.name, FastPhoneLogic.specFor(t))
+        }
+    }
+
+    @Test
+    fun hotspotSpecIsSafe() {
+        val sp = FastPhoneLogic.specFor(FastTarget.HOTSPOT)!!
+        assertTrue(sp.labels.none { it.contains("tether") || it.contains("usb") || it.contains("bluetooth") })
+        assertEquals("android.settings.TETHER_SETTINGS", sp.intents.first())
+        assertTrue(sp.intents.any { it.startsWith("component:com.android.settings/") })
     }
 }

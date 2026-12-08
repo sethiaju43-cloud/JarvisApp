@@ -26,6 +26,12 @@ enum class FastTarget(val label: String, val tiles: List<String>) {
 
 class FastCmd(val target: FastTarget, val action: FastAction, val level: Int = -1)
 
+/**
+ * Ek setting ka "pata": Settings ke kaunse page/panel kholne hain (pehle wala pehle) aur wahan switch ke
+ * naam kya ho sakte hain. Intent ke naam "component:package/class" ho to seedha wo screen.
+ */
+class SettingSpec(val labels: List<String>, val intents: List<String>)
+
 object FastPhoneLogic {
 
     private val ON_WORDS = setOf(
@@ -125,6 +131,52 @@ object FastPhoneLogic {
         }
         if (on == off) return null
         return FastCmd(t, if (on) FastAction.ON else FastAction.OFF)
+    }
+
+    /** Jin settings ko Settings page ke switch se badla ja sakta hai. Baaki (rotate, brightness...) null */
+    fun specFor(t: FastTarget): SettingSpec? = when (t) {
+        FastTarget.WIFI -> SettingSpec(
+            listOf("wi-fi", "wifi", "use wi-fi", "wlan"),
+            listOf("android.settings.panel.action.WIFI", "android.settings.WIFI_SETTINGS")
+        )
+        FastTarget.BLUETOOTH -> SettingSpec(
+            listOf("bluetooth", "use bluetooth"),
+            listOf("android.settings.BLUETOOTH_SETTINGS")
+        )
+        FastTarget.MOBILE_DATA -> SettingSpec(
+            listOf("mobile data", "cellular data"),
+            listOf("android.settings.panel.action.INTERNET_CONNECTIVITY", "android.settings.DATA_ROAMING_SETTINGS")
+        )
+        FastTarget.AIRPLANE -> SettingSpec(
+            listOf("airplane mode", "aeroplane mode", "flight mode"),
+            listOf("android.settings.AIRPLANE_MODE_SETTINGS")
+        )
+        FastTarget.LOCATION -> SettingSpec(
+            listOf("use location", "location services", "location"),
+            listOf("android.settings.LOCATION_SOURCE_SETTINGS")
+        )
+        FastTarget.NFC -> SettingSpec(
+            listOf("nfc", "use nfc"),
+            listOf("android.settings.panel.action.NFC", "android.settings.NFC_SETTINGS")
+        )
+        FastTarget.HOTSPOT -> SettingSpec(
+            // "tethering" jaan-bujhkar nahi: usse USB/Bluetooth tethering ka switch dab sakta hai
+            listOf("portable wi-fi hotspot", "portable hotspot", "mobile hotspot", "personal hotspot", "wi-fi hotspot", "hotspot"),
+            listOf(
+                "android.settings.TETHER_SETTINGS",
+                "component:com.android.settings/com.android.settings.TetherSettings",
+                "android.settings.WIRELESS_SETTINGS"
+            )
+        )
+        FastTarget.BATTERY_SAVER -> SettingSpec(
+            listOf("battery saver", "power saving mode", "power saving", "use battery saver"),
+            listOf("android.settings.BATTERY_SAVER_SETTINGS")
+        )
+        FastTarget.DND -> SettingSpec(
+            listOf("do not disturb", "use do not disturb"),
+            listOf("android.settings.ZEN_MODE_SETTINGS")
+        )
+        else -> null
     }
 
     /** Tool ke "setting" naam se target (brightness alag tool hai) */
