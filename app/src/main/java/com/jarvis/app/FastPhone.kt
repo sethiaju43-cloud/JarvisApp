@@ -23,8 +23,69 @@ import java.util.Locale
  */
 object FastPhone {
 
+    private class Undo(val target: FastTarget, val percent: Int, val on: Boolean?, val at: Long)
+
+    @Volatile
+    private var lastUndo: Undo? = null
+
+    @Volatile
+    private var lastTarget: FastTarget? = null
+
+    @Volatile
+    private var lastTargetAt = 0L
+
+    private fun currentPercent(ctx: Context, t: FastTarget): Int? = try {
+        if (t == FastTarget.BRIGHTNESS) {
+            FastPhoneLogic.percentFrom255(Settings.System.getInt(ctx.contentResolver, Settings.System.SCREEN_BRIGHTNESS, 128))
+        } else if (t == FastTarget.VOLUME) {
+            val am = ctx.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
+            val max = am.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC)
+            if (max > 0) am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) * 100 / max else null
+        } else {
+            null
+        }
+    } catch (e: Exception) {
+        null
+    }
+
+    /** Badalne se pehle halat yaad rakho ("pehle jaisa karo" aur "4% kar do" ke liye) */
+    private fun rememberBefore(ctx: Context, cmd: FastCmd) {
+        val t = cmd.target
+        if (t == FastTarget.TORCH) return
+        try {
+            val pct = currentPercent(ctx, t)
+            val on = if (pct == null) (readState(ctx, t) ?: (cmd.action == FastAction.OFF)) else null
+            lastUndo = Undo(t, pct ?: -1, on, System.currentTimeMillis())
+            if (t == FastTarget.BRIGHTNESS || t == FastTarget.VOLUME) {
+                lastTarget = t
+                lastTargetAt = System.currentTimeMillis()
+            }
+        } catch (e: Exception) {
+        }
+    }
+
+    private fun undoCmd(): FastCmd? {
+        val u = lastUndo ?: return null
+        if (System.currentTimeMillis() - u.at > 15 * 60 * 1000L) return null
+        lastUndo = null
+        if (u.percent >= 0) return FastCmd(u.target, FastAction.SET, u.percent)
+        val on = u.on ?: return null
+        return FastCmd(u.target, if (on) FastAction.ON else FastAction.OFF)
+    }
+
     fun handle(ctx: Context, text: String): String? {
-        val cmd = FastPhoneLogic.parse(text) ?: return null
+        var parsed = FastPhoneLogic.parse(text)
+        if (parsed == null && FastPhoneLogic.isUndo(text)) {
+            parsed = undoCmd() ?: return "Pehle jaisa karne ke liye koi pichli setting yaad nahi 😕 (ya 15 minute se zyada ho gaye)"
+        }
+        if (parsed == null) {
+            val n = FastPhoneLogic.numberOnly(text)
+            val lt = lastTarget
+            if (n != null && lt != null && System.currentTimeMillis() - lastTargetAt < 10 * 60 * 1000L) {
+                parsed = FastCmd(lt, FastAction.SET, n)
+            }
+        }
+        val cmd: FastCmd = parsed ?: return null
         val app = ctx.applicationContext
         if (Looper.myLooper() == Looper.getMainLooper()) {
             var out: String? = null
@@ -61,6 +122,7 @@ object FastPhone {
     private fun execute(ctx: Context, cmd: FastCmd): String {
         val t = cmd.target
         if (cmd.action == FastAction.STATUS) return status(ctx, t)
+        rememberBefore(ctx, cmd)
         if (t == FastTarget.BRIGHTNESS) return brightness(ctx, cmd)
         if (t == FastTarget.TORCH) return PhoneActions.interpret(ctx, if (cmd.action == FastAction.OFF) "ACTION: FLASH OFF" else "ACTION: FLASH ON")
         if (t == FastTarget.VOLUME) return volume(ctx, cmd)
@@ -255,8 +317,24 @@ object FastPhone {
      * Settings ka sahi page/panel kholo, wahan us setting ka switch dhundo, dabao, dobara check karo, wapas aao.
      * null = ye raasta nahi chala (page/switch nahi mila): tab Quick Settings tile ka raasta try hoga.
      */
+    @Volatile
+    private var settingsRetryable = false
+
     private fun viaSettingsPage(ctx: Context, t: FastTarget, want: Boolean, spec: SettingSpec): String? {
+        val t0 = System.currentTimeMillis()
+        var r = settingsOnce(ctx, t, want, spec)
+        if (r == null && settingsRetryable) {
+            Thread.sleep(500)
+            r = settingsOnce(ctx, t, want, spec)
+        }
+        val ms = System.currentTimeMillis() - t0
+        if (ms > 6000L) ErrorLog.recordText(ctx, "fast-slow-" + t.name, "settings route " + ms + " ms")
+        return r
+    }
+
+    private fun settingsOnce(ctx: Context, t: FastTarget, want: Boolean, spec: SettingSpec): String? {
         val svc = JarvisAccessibilityService.instance ?: return null
+        settingsRetryable = false
         CommandHandler.petHidden(true)
         var depth = 0
         try {
@@ -271,17 +349,19 @@ object FastPhone {
                 Thread.sleep(350)
             }
             if (!opened) {
+                settingsRetryable = true
                 ErrorLog.recordText(ctx, "fast-page-" + t.name, "settings page nahi khula ya label nahi dikha")
                 return null
             }
-            var hit = pollSwitch(svc, spec.labels, 1800L)
+            var hit = pollSwitch(svc, spec.labels, 1300L)
             while ((hit == null || !hit.hasSwitch) && depth < 2) {
                 if (!svc.clickRow(spec.labels)) break
                 depth++
-                Thread.sleep(800)
-                hit = pollSwitch(svc, spec.labels, 1800L)
+                Thread.sleep(600)
+                hit = pollSwitch(svc, spec.labels, 1300L)
             }
             if (hit == null || !hit.hasSwitch) {
+                settingsRetryable = (hit == null)
                 ErrorLog.recordText(ctx, "fast-switch-" + t.name, "switch nahi mila. screen: " + svc.readScreenText().replace("\n", " | ").take(200))
                 backN(svc, depth + 1)
                 return null

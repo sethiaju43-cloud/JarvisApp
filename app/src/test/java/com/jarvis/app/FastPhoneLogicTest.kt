@@ -127,4 +127,24 @@ class FastPhoneLogicTest {
         assertEquals("android.settings.TETHER_SETTINGS", sp.intents.first())
         assertTrue(sp.intents.any { it.startsWith("component:com.android.settings/") })
     }
+
+    @Test
+    fun spellingVariants() {
+        check("वी-फी ऑफ करो", FastTarget.WIFI, FastAction.OFF)
+        check("वाइफाइ ऑन करो", FastTarget.WIFI, FastAction.ON)
+        check("डाटा ऑफ करो", FastTarget.MOBILE_DATA, FastAction.OFF)
+        check("इंटरनेट ऑफ करो", FastTarget.MOBILE_DATA, FastAction.OFF)
+        check("ब्राइटनेस हाई करो", FastTarget.BRIGHTNESS, FastAction.SET, 85)
+        check("brightness low karo", FastTarget.BRIGHTNESS, FastAction.SET, 20)
+        check("brightness kam karo", FastTarget.BRIGHTNESS, FastAction.DOWN)
+    }
+
+    @Test
+    fun undoAndFollowUp() {
+        for (q in listOf("pehle jaisa karo", "पहले जैसा कर दो", "wapas pehle wali karo", "undo")) assertTrue(q, FastPhoneLogic.isUndo(q))
+        for (q in listOf("rahul ko wapas call karo", "hotspot on karo", "wapas karo")) assertFalse(q, FastPhoneLogic.isUndo(q))
+        assertEquals(4, FastPhoneLogic.numberOnly("4% कर दो"))
+        assertEquals(60, FastPhoneLogic.numberOnly("60 karo"))
+        for (q in listOf("5 minute ka timer", "brightness 50", "150 karo", "30 40")) assertNull(q, FastPhoneLogic.numberOnly(q))
+    }
 }

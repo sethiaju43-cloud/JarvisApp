@@ -638,6 +638,92 @@ class JarvisAccessibilityService : AccessibilityService() {
         dispatchGesture(g, null, null)
     }
 
+    // ---------- YouTube / Enter ----------
+
+    /** Search results mein "... play video" wale items (upar se neeche), ads aur Shorts chhodkar */
+    private fun videoResultNodes(): List<AccessibilityNodeInfo> {
+        val root = activeRoot() ?: return emptyList()
+        val all = ArrayList<AccessibilityNodeInfo>()
+        collectNodes(root, all, 0)
+        val out = ArrayList<Pair<Int, AccessibilityNodeInfo>>()
+        for (n in all) {
+            if (!n.isVisibleToUser) continue
+            val cd = n.contentDescription?.toString() ?: continue
+            val l = cd.lowercase()
+            if (!l.contains("play video")) continue
+            if (l.contains("sponsored") || l.contains("shorts")) continue
+            val r = Rect()
+            n.getBoundsInScreen(r)
+            if (r.height() <= 0) continue
+            out.add(Pair(r.top, n))
+        }
+        out.sortBy { it.first }
+        return out.map { it.second }
+    }
+
+    fun firstVideoResultTitle(): String? {
+        try {
+            val n = videoResultNodes().firstOrNull() ?: return null
+            return (n.contentDescription?.toString() ?: "").substringBefore(" - ").take(100)
+        } catch (e: Exception) {
+            return null
+        }
+    }
+
+    fun clickFirstVideoResult(): Boolean {
+        try {
+            val n = videoResultNodes().firstOrNull() ?: return false
+            return clickNodeOrParent(n)
+        } catch (e: Exception) {
+            return false
+        }
+    }
+
+    /** YouTube ka video player (watch_player) screen par kahan hai. Na dikhe to null */
+    fun ytPlayerBounds(): Rect? {
+        try {
+            val root = activeRoot() ?: return null
+            val all = ArrayList<AccessibilityNodeInfo>()
+            collectNodes(root, all, 0)
+            for (n in all) {
+                val id = n.viewIdResourceName ?: continue
+                if (id.endsWith("watch_player") && n.isVisibleToUser) {
+                    val r = Rect()
+                    n.getBoundsInScreen(r)
+                    if (r.width() > 0 && r.height() > 0) return r
+                }
+            }
+        } catch (e: Exception) {
+        }
+        return null
+    }
+
+    /** Player ke daaye (aage) ya baaye (peeche) hisse par double-tap, times baar */
+    fun doubleTapInPlayer(forward: Boolean, times: Int): Boolean {
+        val r = ytPlayerBounds() ?: return false
+        val x = if (forward) r.left + r.width() * 0.82f else r.left + r.width() * 0.18f
+        val y = r.centerY().toFloat()
+        for (i in 0 until times) {
+            doubleTapAt(x, y)
+            Thread.sleep(550)
+        }
+        return true
+    }
+
+    /** Jahan cursor hai wahan Enter / Search dabao (Android 11+) */
+    fun pressEnter(): Boolean {
+        try {
+            val root = activeRoot() ?: return false
+            val f = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) ?: return false
+            if (Build.VERSION.SDK_INT >= 30) {
+                return f.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id)
+            }
+            return false
+        } catch (e: Exception) {
+            return false
+        }
+    }
+
     /** Screenshot lo (sirf background thread se bulao). Na mile to null */
     fun screenshotBlocking(): Bitmap? {
         if (Build.VERSION.SDK_INT < 30) return null

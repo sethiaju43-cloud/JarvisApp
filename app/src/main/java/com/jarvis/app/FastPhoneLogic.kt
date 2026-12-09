@@ -52,6 +52,11 @@ object FastPhoneLogic {
     )
     private val MAX_SET = setOf("max", "maximum", "full", "puri", "poori", "pura", "पूरी", "फुल", "मैक्स")
     private val MIN_SET = setOf("min", "minimum", "lowest", "मिन")
+    private val HIGH_SET = setOf("high", "हाई", "हाइ", "ऊंची", "unchi")
+    private val LOW_SET = setOf("low", "लो", "dim")
+    private val UNDO_A = setOf("wapas", "वापस", "pehle", "पहले", "pichla", "पिछला", "pichli", "पिछली", "purana", "पुराना")
+    private val UNDO_B = setOf("jaisa", "jaise", "jaisi", "जैसा", "जैसे", "जैसी", "wala", "wali", "वाला", "वाली", "undo")
+    private val NUM_FILL = setOf("karo", "kar", "do", "kardo", "करो", "कर", "दो", "percent", "percentage", "प्रतिशत", "par", "पर", "set", "kijiye", "dena", "tak", "तक")
     private val MUTE_SET = setOf("mute", "म्यूट", "chup", "चुप", "silent", "साइलेंट")
     private val NOT_TORCH = setOf("night", "mode", "backlight", "बैकलाइट", "traffic", "led", "नाइट")
     private val DOWN_SET = setOf("kam", "ghata", "ghatao", "low", "dim", "down", "dheema", "dhima", "कम", "घटाओ")
@@ -61,7 +66,7 @@ object FastPhoneLogic {
         t == "hotspot" || t == "tethering" || t == "हॉटस्पॉट" || (t.startsWith("हॉट") && t.contains("स्प")) || (t.startsWith("हाट") && t.contains("स्प"))
 
     private fun isWifi(t: String): Boolean =
-        t == "wifi" || t == "wlan" || t.startsWith("वाई") || t.startsWith("वाय")
+        t == "wifi" || t == "wlan" || t.startsWith("वाई") || t.startsWith("वाय") || t.startsWith("वाइ") || t == "वीफी"
 
     private fun numberOf(tk: List<String>): Int? {
         for (t in tk) {
@@ -83,9 +88,14 @@ object FastPhoneLogic {
 
         val found = ArrayList<FastTarget>()
         if (tk.any { isHotspot(it) } || (any("hot") && any("spot"))) found.add(FastTarget.HOTSPOT)
-        else if (tk.any { isWifi(it) } || (any("wi") && any("fi"))) found.add(FastTarget.WIFI)
+        else if (tk.any { isWifi(it) } ||
+            (any("wi", "wy", "वी", "वि", "वाई", "वाय", "वाइ") && any("fi", "फी", "फि", "फाई", "फाय", "फाइ"))
+        ) found.add(FastTarget.WIFI)
         if (any("bluetooth", "bluetoth", "ब्लूटूथ") || (any("blue") && any("tooth")) || tk.any { it.startsWith("ब्लू") }) found.add(FastTarget.BLUETOOTH)
-        if (any("data", "डेटा", "mobiledata") || (any("net", "नेट") && any("mobile", "मोबाइल"))) found.add(FastTarget.MOBILE_DATA)
+        val internetWord = any("internet", "इंटरनेट") && found.none { it == FastTarget.WIFI || it == FastTarget.HOTSPOT }
+        if (any("data", "डेटा", "डाटा", "mobiledata") || (any("net", "नेट") && any("mobile", "मोबाइल")) || internetWord) {
+            found.add(FastTarget.MOBILE_DATA)
+        }
         if (any("airplane", "aeroplane", "flight", "flightmode", "फ्लाइट", "एयरप्लेन")) found.add(FastTarget.AIRPLANE)
         if (any("dnd", "disturb") || tk.any { it.startsWith("डिस्टर्ब") }) found.add(FastTarget.DND)
         if (any("rotate", "rotation", "autorotate", "रोटेट", "रोटेशन")) found.add(FastTarget.ROTATION)
@@ -112,6 +122,8 @@ object FastPhoneLogic {
                 n != null -> FastCmd(t, FastAction.SET, n)
                 tk.any { it in MAX_SET } -> FastCmd(t, FastAction.SET, 100)
                 tk.any { it in MIN_SET } -> FastCmd(t, FastAction.SET, 5)
+                tk.any { it in HIGH_SET } -> FastCmd(t, FastAction.SET, 85)
+                tk.any { it in LOW_SET } -> FastCmd(t, FastAction.SET, 20)
                 tk.any { it in DOWN_SET } -> FastCmd(t, FastAction.DOWN)
                 tk.any { it in UP_SET } -> FastCmd(t, FastAction.UP)
                 else -> null
@@ -177,6 +189,33 @@ object FastPhoneLogic {
             listOf("android.settings.ZEN_MODE_SETTINGS")
         )
         else -> null
+    }
+
+    /** "pehle jaisa karo", "wapas pehle wali", "undo" */
+    fun isUndo(text: String): Boolean {
+        val tk = PhoneScanLogic.tokens(text.substringBefore("\n\n["))
+        if (tk.isEmpty() || tk.size > 6) return false
+        if (tk.any { it == "call" || it == "कॉल" }) return false
+        if (tk.contains("undo")) return true
+        return tk.any { it in UNDO_A } && tk.any { it in UNDO_B }
+    }
+
+    /** Sirf ek number ("4% कर दो", "60 karo"): pichli brightness/volume ke liye. Nahi to null */
+    fun numberOnly(text: String): Int? {
+        val tk = PhoneScanLogic.tokens(text.substringBefore("\n\n["))
+        if (tk.isEmpty() || tk.size > 4) return null
+        var n: Int? = null
+        for (t in tk) {
+            if (t.all { Character.isDigit(it) }) {
+                if (n != null) return null
+                val v = t.map { Character.digit(it, 10) }.joinToString("").toIntOrNull() ?: return null
+                if (v !in 0..100) return null
+                n = v
+            } else if (t !in NUM_FILL) {
+                return null
+            }
+        }
+        return n
     }
 
     /** Tool ke "setting" naam se target (brightness alag tool hai) */

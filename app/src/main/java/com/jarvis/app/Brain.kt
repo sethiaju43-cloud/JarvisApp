@@ -642,6 +642,12 @@ object Brain {
             noteLocal(context, userText, fastReply.take(200))
             return fastReply
         }
+        // EXTRAS: YouTube (search+play, seek, like...), "likho: ...", call uthao/kaato
+        val extraReply = PhoneExtras.handle(context, userText)
+        if (extraReply != null) {
+            noteLocal(context, userText, extraReply.take(200))
+            return extraReply
+        }
         // TOOLS-P17: model speed test (bina API ke, seedha har provider ko chhoti request)
         if (SpeedLogic.isSpeedCommand(userText)) return SpeedTest.run(context)
 
@@ -900,6 +906,8 @@ object Brain {
             }
         }
         finalText = finalText.replace(moreRegex, "").trim()
+        // AI ne koi kaam chalaya hi nahi par "ho gaya" likh diya, ya "*( ... )*" bakwaas lagayi: theek karo
+        if (steps.isEmpty() && !confirming && !stopped && !failed) finalText = ReplyGuard.guard(userText, finalText)
         if (!confirming && !stopped && !failed && steps.size > 1 && !viaDone && !finalText.contains("😕")) {
             finalText = "Ho gaya ✅ $finalText"
         }
