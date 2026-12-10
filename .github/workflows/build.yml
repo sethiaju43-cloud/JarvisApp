@@ -20,6 +20,14 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      - name: Fixed signing key
+        env:
+          KS: ${{ secrets.DEBUG_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KS" ]; then echo "::warning::DEBUG_KEYSTORE_B64 secret nahi mila"; exit 0; fi
+          mkdir -p ~/.android
+          echo "$KS" | tr -d ' \r\n' | base64 -d > ~/.android/debug.keystore
+
       - uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: 8.7
