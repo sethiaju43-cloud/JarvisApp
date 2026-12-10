@@ -188,6 +188,11 @@ object CommandHandler {
 
     fun handle(context: Context, raw: String): String? {
         synchronized(handleLock) {
+            val callCmd = CallControl.handle(context, raw)
+            if (callCmd != null) {
+                Brain.noteLocal(context, raw, callCmd)
+                return callCmd
+            }
             val fast = FastPhone.handle(context, raw)
             if (fast != null) {
                 Brain.noteLocal(context, raw, fast.take(200))
