@@ -5,16 +5,24 @@ import android.content.Intent
 
 /** Ready-made macros (bina API ke). Sahi app saamne ho tabhi tap ya type hota hai. */
 object Macros {
-    private val pattern = Regex(
-        "^(?:(?:jarvis|jarvi) )?(gemini|chatgpt|chat gpt) se (poochho|poocho|pucho|puchho|image banao|photo banao) (.+)$",
+    private val head = Regex(
+        "^(?:(?:jarvis|jarvi|जार्विस|जार्वी) )?(gemini|जेमिनी|जैमिनी|chat ?gpt|चैट ?जीपीटी|चैट जी पी टी|चार्ज गुप्त|चैट गुप्त)" +
+            " (?:se|me|mein|par|से|में|पर) (.+)$",
         RegexOption.IGNORE_CASE
     )
+    private val ask = Regex("^(?:poochho|poocho|pucho|puchho|पूछो) (?:(?:ki|कि) )?(.+)$", RegexOption.IGNORE_CASE)
+    private val make = Regex("(?:banao|banwao|banvao|बनाओ|बनवाओ)", RegexOption.IGNORE_CASE)
+    private val picture = Regex("(?:image|photo|wallpaper|इमेज|फोटो|फ़ोटो|वॉलपेपर|तस्वीर)", RegexOption.IGNORE_CASE)
 
     fun handle(ctx: Context, raw: String): String? {
-        val m = pattern.find(raw.trim()) ?: return null
-        val gemini = m.groupValues[1].lowercase() == "gemini"
-        val image = m.groupValues[2].lowercase().endsWith("banao")
-        val text = m.groupValues[3].trim()
+        val m = head.find(raw.trim().trimEnd('.', '?', '।')) ?: return null
+        val name = m.groupValues[1].lowercase()
+        val gemini = name == "gemini" || name == "जेमिनी" || name == "जैमिनी"
+        val rest = m.groupValues[2].trim()
+        val question = ask.find(rest)
+        val image = question == null && make.containsMatchIn(rest) && picture.containsMatchIn(rest)
+        if (question == null && !image) return null
+        val text = question?.groupValues?.get(1)?.trim() ?: rest.replace(make, "").trim()
         val app = if (gemini) "Gemini" else "ChatGPT"
         val svc = JarvisAccessibilityService.instance
             ?: return "Pehle Accessibility mein Jarvis Phone Control ON karo 😕"
