@@ -23,6 +23,7 @@ class VoiceInput(private val ctx: Context, private val cb: Callback) {
 
     private var sr: SpeechRecognizer? = null
     private var vosk: OfflineVoice? = null
+    private var groq: GroqStt? = null
 
     var listening = false
         private set
@@ -50,6 +51,24 @@ class VoiceInput(private val ctx: Context, private val cb: Callback) {
                 "Voice input: 🌐 online (Google service, internet chahiye). Offline ke liye phone Settings mein offline speech pack (Hindi/English) download karo."
             }
         }
+    }
+
+    private fun startGroq(key: String) {
+        fun end() {
+            listening = false
+            groq = null
+            cb.onState(false)
+        }
+        val g = GroqStt(ctx, key, object : Callback {
+            override fun onPartial(text: String) = cb.onPartial(text)
+            override fun onFinal(text: String) { end(); cb.onFinal(text) }
+            override fun onError(msg: String) { end(); cb.onError(msg) }
+            override fun onState(listening: Boolean) {}
+        })
+        groq = g
+        listening = true
+        cb.onState(true)
+        g.start()
     }
 
     private fun startVosk() {
@@ -86,6 +105,11 @@ class VoiceInput(private val ctx: Context, private val cb: Callback) {
         val offlineNow = Prefs.voiceOffline(ctx) || !NetworkMonitor.isOnline(ctx)
         if (offlineNow && VoskModels.isInstalled(ctx, VoskModels.hi)) {
             startVosk()
+            return
+        }
+        val groqKey = ProviderRegistry.key(ctx, "groq")
+        if (!offlineNow && groqKey.isNotBlank()) {
+            startGroq(groqKey)
             return
         }
         // Internet na ho to apne aap offline (device par) recogniser, agar phone mein pack hai
@@ -185,6 +209,7 @@ class VoiceInput(private val ctx: Context, private val cb: Callback) {
     /** Bolna band karo aur jo suna wo de do */
     fun stop() {
         vosk?.stop()
+        groq?.stop()
         try {
             sr?.stopListening()
         } catch (e: Exception) {
@@ -194,12 +219,16 @@ class VoiceInput(private val ctx: Context, private val cb: Callback) {
     fun cancel() {
         if (!listening) return
         vosk?.cancel()
+        groq?.cancel()
+        groq = null
         vosk = null
         finish()
     }
 
     fun destroy() {
         vosk?.cancel()
+        groq?.cancel()
+        groq = null
         vosk = null
         listening = false
         try {
