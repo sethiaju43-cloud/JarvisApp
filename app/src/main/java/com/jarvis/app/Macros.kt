@@ -40,13 +40,20 @@ object Macros {
             svc.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             Thread.sleep(4000)
             fun here() = svc.currentPackage() in front
-            val stuck = "$app mein kaam beech mein ruk gaya 😕 Screen dekh lo."
-            if (!here()) return stuck
+            if (!here()) return "$app saamne nahi aayi 😕 (step 1: app kholna)"
             if (svc.clickBest("new chat")) Thread.sleep(2500)
             val prompt = if (image) "Create an image: $text" else text
-            if (!here() || !svc.typeText(prompt)) return stuck
-            Thread.sleep(1200)
-            if (!here() || !svc.clickBest("send")) return stuck
+            if (!here() || !svc.typeText(prompt)) return "$app mein likh nahi paayi 😕 (step 2: typing)"
+            // Send button ka naam har app mein alag hota hai, aur kabhi der se aata hai
+            val names = listOf("send message", "send prompt", "send", "submit", "भेजें")
+            var sent = false
+            for (i in 1..4) {
+                Thread.sleep(1500)
+                if (!here()) break
+                sent = names.any { svc.clickBest(it) }
+                if (sent) break
+            }
+            if (!sent) return "$app mein likh diya hai, par Send button nahi mila 😕 Aap daba do. (step 3)"
             if (image) {
                 "$app ko image banane bhej diya 🎨 Ban jaye to wahin se save kar lena."
             } else {
