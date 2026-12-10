@@ -26,7 +26,7 @@ jobs:
         run: |
           if [ -z "$KS" ]; then echo "::warning::DEBUG_KEYSTORE_B64 secret nahi mila"; exit 0; fi
           mkdir -p ~/.android
-          echo "$KS" | tr -d ' \r\n' | base64 -d > ~/.android/debug.keystore
+          echo "$KS" | tr -d ' \r\n' | base64 -d > ~/jarvis-signing.keystore
 
       - uses: gradle/actions/setup-gradle@v3
         with:
@@ -49,6 +49,12 @@ jobs:
 
       - name: Build debug APK
         run: gradle assembleDebug
+
+      - name: APK key check
+        run: |
+          A=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner
+          S=$("$A" verify --print-certs app/build/outputs/apk/debug/*.apk | grep -m1 'SHA-256' | awk '{print $NF}')
+          echo "### APK key: ${S:0:16}" >> "$GITHUB_STEP_SUMMARY"
 
       - name: APK upload
         uses: actions/upload-artifact@v4
