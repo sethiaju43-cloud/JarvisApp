@@ -5,28 +5,26 @@ import android.content.Intent
 
 /** Ready-made macros (bina API ke). Sahi app saamne ho tabhi tap ya type hota hai. */
 object Macros {
-    private val head = Regex(
-        "^(?:(?:jarvis|jarvi|जार्विस|जार्वी) )?(gemini|जेमिनी|जैमिनी|chat ?gpt|चैट ?जीपीटी|चैट जी पी टी|चार्ज गुप्त|चैट गुप्त|चार्ट)" +
-            " (?:se|me|mein|par|से|में|पर) (.+)$",
+    // Mic app ka naam kai tarah se likhta hai, isliye sab roop yahan hain
+    private val appName = Regex(
+        "(?:chat ?gpt|(?:चैट|चार्ट|चार्ज|चेंज) ?(?:जीपीटी|जी पी टी|गुप्त|जीडीपी)|चार्ट|gemini|जेमिनी|जैमिनी)",
         RegexOption.IGNORE_CASE
     )
-    private val opener = Regex(
-        "^(?:(?:jarvis|jarvi|जार्विस|जार्वी) )?(gemini|जेमिनी|जैमिनी|chat ?gpt|चैट ?जीपीटी|चैट जी पी टी|चार्ज गुप्त|चैट गुप्त|चार्ट)" +
-            " (?:open karo|kholo|ओपन करो|खोलो) (?:(?:aur|और) )?(?:(?:usme|usmein|isme|ismein|उसमें|इसमें) )?",
+    private val filler = Regex(
+        "^(?: |open karo|kholo|ओपन करो|ओपन|खोलो|खोल कर|खोलकर|aur|और|usmein|usme|ismein|isme|उसमें|इसमें|mein|me|se|par|में|से|पर)+(?= |$)",
         RegexOption.IGNORE_CASE
     )
-    private val ask = Regex("^(?:poochho|poocho|pucho|puchho|पूछो) (?:(?:ki|कि) )?(.+)$", RegexOption.IGNORE_CASE)
-    private val make = Regex("(?:banao|banwao|banvao|banaye|generate karo|generate|बनाओ|बनवाओ|बनाएं|बनाएँ|बनाए|बना दो|जनरेट करो|जनरेट)", RegexOption.IGNORE_CASE)
-    private val picture = Regex("(?:image|photo|wallpaper|इमेज|फोटो|फ़ोटो|वॉलपेपर|तस्वीर)", RegexOption.IGNORE_CASE)
+    private val ask = Regex("^(?:poochho|poocho|pucho|puchho|पूछो|पूछें|पूछ) (?:(?:ki|कि) )?(.+)$", RegexOption.IGNORE_CASE)
+    private val make = Regex("(?:बनवा|बना|जनरेट|banwa|banva|bana|generate)[^ ]*(?: (?:करो|करें|दो|karo|do))?", RegexOption.IGNORE_CASE)
+    private val picture = Regex("(?:image|photo|wallpaper|इमेज|फोटो|फ़ोटो|वॉलपेपर|वालपेपर|तस्वीर)", RegexOption.IGNORE_CASE)
 
     fun handle(ctx: Context, raw: String): String? {
         val said = raw.trim().trimEnd('.', '?', '।')
-        // "चैट गुप्त ओपन करो और उसमें ... बनाएं" ko seedhe wale roop mein badlo
-        val clean = said.replaceFirst(opener, "$1 में ")
-        val m = head.find(clean) ?: return null
-        val name = m.groupValues[1].lowercase()
+        val found = appName.find(said) ?: return null
+        if (found.range.first > 15) return null
+        val name = found.value.lowercase()
         val gemini = name == "gemini" || name == "जेमिनी" || name == "जैमिनी"
-        val rest = m.groupValues[2].trim()
+        val rest = said.substring(found.range.last + 1).trim().replace(filler, "").trim()
         val question = ask.find(rest)
         val image = question == null && make.containsMatchIn(rest) && picture.containsMatchIn(rest)
         if (question == null && !image) return null
