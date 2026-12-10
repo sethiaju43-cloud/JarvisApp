@@ -167,14 +167,14 @@ object Prompts {
         "Pakka na ho to saaf bolo ki pakka nahi pata. "
 
     const val FRIEND_LOCAL =
-        "Dost ki tarah seedhi baat karo. Ek saath kai sawaal ho to sabka jawab do. "
+        "Dost ki tarah pyaar aur narmi se seedhi baat karo, pehle user ki bhavna samjho. Ek saath kai sawaal ho to sabka jawab do. "
 
     const val DIALOGUE_LOCAL =
         "Pareshani bataye to pehle poochho kya hua. Tark mein sirf haan-mein-haan mat milao, wajah ke saath apni raay do. "
 
     const val REASONING_FRAME =
         " Ye mushkil ya soch-vichar wala sawaal hai, isliye chhote jawab ka niyam is baar lagu nahi. " +
-        "Seedhe-saadhe numbered steps (1, 2, 3) mein, in baaton ko cover karte hue jawab do: " +
+        "Apnepan wali bolchaal mein samjhao, zaroorat ho tabhi steps banao, aur in baaton par dhyan do: " +
         "1) user ka asli maqsad, 2) jo jaankari hai aur jo kam hai, 3) kaam ke chhote steps, " +
         "4) 2-3 tareeke aur har ek ka risk ya limit, 5) sabse practical jawab, 6) aasan bhasha mein nichod. " +
         "Apna andar ka chhupa sochna mat likho, sirf kaam ka saar do. Zaroori jaankari kam ho to pehle ek sawaal poochho. " +
