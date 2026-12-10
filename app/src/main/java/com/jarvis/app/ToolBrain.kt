@@ -15,7 +15,7 @@ import org.json.JSONObject
  */
 object ToolBrain {
 
-    fun enabled(ctx: Context): Boolean = Prefs.bool(ctx, "tools_mode", false)
+    fun enabled(ctx: Context): Boolean = Prefs.bool(ctx, "tools_mode", true)
 
     /** Pichle tool-mode kaam ka trace (memory mein, "tool trace" bolne par dikhta hai) */
     @Volatile
@@ -49,7 +49,7 @@ object ToolBrain {
         }
         val confirm = ctx.applicationContext.getSharedPreferences("jarvis", Context.MODE_PRIVATE)
             .getBoolean("confirm_send", true)
-        val agent = ToolAgent(llm, AndroidToolRunner(ctx, stop), confirm, stop = stop)
+        val agent = ToolAgent(llm, AndroidToolRunner(ctx, stop), confirm, maxRounds = 20, maxCalls = 30, resultLimit = 3500, stop = stop)
         val res = agent.run(ContextTrimmer.trim(history, 6000))
         val tail = when (res) {
             is AgentResult.Done -> "DONE: " + res.text.take(120)

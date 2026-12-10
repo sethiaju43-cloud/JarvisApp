@@ -163,7 +163,7 @@ class SettingsActivity : ScreenActivity() {
         container.addView(UiKit.switchRow(c, "Khud se bolna (idle talk)", sp.getBoolean("idle_talk", true)) { sp.edit().putBoolean("idle_talk", it).apply() })
         container.addView(UiKit.switchRow(c, "Chup rehne par poochna (check-in)", sp.getBoolean("checkin", true)) { sp.edit().putBoolean("checkin", it).apply() })
         container.addView(UiKit.switchRow(c, "SMS/call/WhatsApp bhejne se pehle poochna", sp.getBoolean("confirm_send", true)) { sp.edit().putBoolean("confirm_send", it).apply() })
-        container.addView(UiKit.switchRow(c, "Naya tool-calling brain (beta)", sp.getBoolean("tools_mode", false)) { sp.edit().putBoolean("tools_mode", it).apply() })
+        container.addView(UiKit.switchRow(c, "Phone control agent (Maya jaisa)", sp.getBoolean("tools_mode", true)) { sp.edit().putBoolean("tools_mode", it).apply() })
         container.addView(UiKit.switchRow(c, "Seekha hua kaam yaad rakho (dobara bina API ke)", sp.getBoolean("learn_tasks", true)) { sp.edit().putBoolean("learn_tasks", it).apply() })
         container.addView(UiKit.switchRow(c, "Jawab yaad rakho (wahi sawaal dobara bina API ke)", sp.getBoolean("answer_cache", true)) { sp.edit().putBoolean("answer_cache", it).apply() })
         container.addView(UiKit.switchRow(c, "Phone chalu hone par khud shuru", sp.getBoolean("auto_start", false)) { sp.edit().putBoolean("auto_start", it).apply() })
