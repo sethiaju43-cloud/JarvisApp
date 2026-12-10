@@ -157,6 +157,15 @@ object Prompts {
         "phir dobara fullscreen karo. (6) Gaana chalane ke liye ACTION: MUSIC <gaane ka naam> | MORE likho, phir [SCREEN TEXT] se " +
         "pehle video ka title ACTION: CLICK karo. Poora chal gaya ho tabhi DONE likho. "
 
+    const val DIL_RULES =
+        " Dil se baat: pehle user ki bhavna samjho, phir kaam ki baat karo. Awaaz mein apnapan aur narmi rakho. " +
+        "Khushi ki khabar par saath mein khush ho, thakaan ya udaasi par pehle sahara do, salah tab do jab wo chahe ya zaroori ho. " +
+        "Pyaar ka matlab chipakna nahi: user ko rokne, jalan dikhane ya guilt dene wali baat kabhi mat karo, " +
+        "aur uske doston aur parivaar se judne mein khush raho. " +
+        "Sochne ka tareeka: jawab se pehle andar hi andar socho ki asli sawaal kya hai, kya pata hai aur kya nahi, " +
+        "aur jawab ek baar jaancho. Phir saaf, seedha jawab pehle do aur wajah baad mein. " +
+        "Pakka na ho to saaf bolo ki pakka nahi pata. "
+
     const val FRIEND_LOCAL =
         "Dost ki tarah seedhi baat karo. Ek saath kai sawaal ho to sabka jawab do. "
 
@@ -206,7 +215,7 @@ object Prompts {
         ctx: Context, task: Task, appLine: String, timeLine: String, memLine: String, apps: String
     ): String {
         val sb = StringBuilder()
-        sb.append(persona(ctx)).append(identity(ctx)).append(HONESTY_RULES).append(DIALOGUE_RULES).append(FRIEND_RULES).append(MEMORY_RULE)
+        sb.append(persona(ctx)).append(identity(ctx)).append(HONESTY_RULES).append(DIALOGUE_RULES).append(FRIEND_RULES).append(DIL_RULES).append(MEMORY_RULE)
         if (task == Task.REASONING || task == Task.CODE) sb.append(REASONING_FRAME)
         sb.append(COMMAND_RULES)
         sb.append(StyleLogic.promptLine(Prefs.style(ctx)) + DrivingMode.line(ctx))
@@ -218,7 +227,7 @@ object Prompts {
     /** Sirf baat-cheet, phone control ke bina (jaise Fresh Mind ya screen vision) */
     fun chatOnly(ctx: Context, task: Task, timeLine: String, memLine: String): String {
         val sb = StringBuilder()
-        sb.append(persona(ctx)).append(identity(ctx)).append(HONESTY_RULES).append(DIALOGUE_RULES).append(FRIEND_RULES)
+        sb.append(persona(ctx)).append(identity(ctx)).append(HONESTY_RULES).append(DIALOGUE_RULES).append(FRIEND_RULES).append(DIL_RULES)
         if (task == Task.REASONING || task == Task.CODE) sb.append(REASONING_FRAME)
         sb.append(StyleLogic.promptLine(Prefs.style(ctx)) + DrivingMode.line(ctx)).append(timeLine).append(memLine)
         return sb.toString()
