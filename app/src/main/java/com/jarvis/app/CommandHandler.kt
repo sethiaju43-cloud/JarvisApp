@@ -193,6 +193,11 @@ object CommandHandler {
                 Brain.noteLocal(context, raw, callCmd)
                 return callCmd
             }
+            val macro = Macros.handle(context, raw)
+            if (macro != null) {
+                Brain.noteLocal(context, raw, macro.take(200))
+                return macro
+            }
             val fast = FastPhone.handle(context, raw)
             if (fast != null) {
                 Brain.noteLocal(context, raw, fast.take(200))
