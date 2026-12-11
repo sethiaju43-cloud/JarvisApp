@@ -8,7 +8,9 @@ import android.os.Build
 /** "WhatsApp mein search karo <naam>": bina AI. Hindi naam ko English akshar mein likhta hai. */
 object ContactSearch {
     private const val PKG = "com.whatsapp"
-    private val pattern = Regex("(?:सर्च करो|सर्च करें|search karo) (.+?)(?: (?:और|aur) .*)?$", RegexOption.IGNORE_CASE)
+    // Dono tareeke: "<naam> सर्च करके…" aur "सर्च करो <naam>"
+    private val nameFirst = Regex("^(?:.*(?:ओपन करो|खोलो|kholo|open karo|में|mein) )?(?:(?:और|aur) )?(?:(?:इसमें|उसमें) )?(.+?) (?:को )?(?:सर्च|search) ?(?:करके|कर के|करो|करें|karke|karo)", RegexOption.IGNORE_CASE)
+    private val nameLast = Regex("(?:सर्च करो|सर्च करें|search karo) (.+)", RegexOption.IGNORE_CASE)
     private val whatsapp = Regex("(?:whatsapp|व्हाट्सएप|व्हाट्सऐप|वाट्सएप)", RegexOption.IGNORE_CASE)
 
     fun english(name: String): String = name.trim().split(" ").joinToString(" ") { w ->
@@ -21,10 +23,10 @@ object ContactSearch {
 
     fun handle(ctx: Context, raw: String): String? {
         val said = raw.trim().trimEnd('.', '?', '।')
-        val m = pattern.find(said) ?: return null
+        val m = nameLast.find(said) ?: nameFirst.find(said) ?: return null
         val svc = JarvisAccessibilityService.instance ?: return null
         if (!whatsapp.containsMatchIn(said) && svc.currentPackage() != PKG) return null
-        val name = english(m.groupValues[1].replace(whatsapp, "").trim())
+        val name = english(m.groupValues[1].replace(whatsapp, "").trim().substringBefore(" "))
         if (name.isBlank()) return null
         val launch = ctx.packageManager.getLaunchIntentForPackage(PKG) ?: return "WhatsApp nahi mili 😕"
         return try {
