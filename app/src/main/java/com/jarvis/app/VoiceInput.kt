@@ -108,7 +108,7 @@ class VoiceInput(private val ctx: Context, private val cb: Callback) {
             return
         }
         val groqKey = ProviderRegistry.key(ctx, "groq")
-        if (!offlineNow && groqKey.isNotBlank()) {
+        if (!offlineNow && groqKey.isNotBlank() && !Prefs.str(ctx, "lang", "hi-IN").startsWith("or")) {
             startGroq(groqKey)
             return
         }
