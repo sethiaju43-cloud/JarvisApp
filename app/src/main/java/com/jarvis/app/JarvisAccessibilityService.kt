@@ -193,6 +193,46 @@ class JarvisAccessibilityService : AccessibilityService() {
         return false
     }
 
+    /** WhatsApp ka Send button dhundho: pehle resource-id, phir label (English/Hindi). Sirf WhatsApp screen par. */
+    private fun findWhatsAppSend(): List<AccessibilityNodeInfo> {
+        val found = ArrayList<AccessibilityNodeInfo>()
+        try {
+            val root = activeRoot() ?: return found
+            if (!WhatsAppLogic.isWhatsAppPackage(root.packageName?.toString())) return found
+            val all = ArrayList<AccessibilityNodeInfo>()
+            collectNodes(root, all, 0)
+            for (n in all) {
+                if (!n.isVisibleToUser) continue
+                val id = n.viewIdResourceName ?: ""
+                if (id.endsWith(":id/send") || WhatsAppLogic.isSendLabel(labelOf(n))) found.add(n)
+            }
+        } catch (e: Exception) {
+        }
+        return found
+    }
+
+    /** WhatsApp mein Send button abhi screen par dikh raha hai? (message box mein likha ho tabhi dikhta hai) */
+    fun whatsAppSendVisible(): Boolean {
+        return findWhatsAppSend().isNotEmpty()
+    }
+
+    /** WhatsApp ka Send button dabao. true = click ho gaya */
+    fun clickWhatsAppSend(): Boolean {
+        try {
+            for (n in findWhatsAppSend()) {
+                var cur: AccessibilityNodeInfo? = n
+                var depth = 0
+                while (cur != null && depth < 4) {
+                    if (cur.isClickable && cur.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return true
+                    cur = cur.parent
+                    depth++
+                }
+            }
+        } catch (e: Exception) {
+        }
+        return false
+    }
+
     /** Screen par sabse sahi match wali cheez dabao (menu/3-dot ko kam number milta hai) */
     fun clickBest(text: String): Boolean {
         try {

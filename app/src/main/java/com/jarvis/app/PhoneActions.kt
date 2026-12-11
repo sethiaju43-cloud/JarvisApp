@@ -228,6 +228,19 @@ object PhoneActions {
     }
 
     // ---------- WhatsApp ----------
+    /** findContact ne kai milte-julte naam paaye to unke naam yahan rakhta hai */
+    private var lastAmbiguous: List<String>? = null
+
+    /** check() true hone tak ruko (max timeoutMs). true = ho gaya, false = time khatam */
+    private fun waitFor(timeoutMs: Long, stepMs: Long, check: () -> Boolean): Boolean {
+        val end = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < end) {
+            if (check()) return true
+            nap(stepMs)
+        }
+        return check()
+    }
+
     private fun whatsapp(context: Context, arg: String): String {
         val idx = arg.indexOf("::")
         val target: String
@@ -243,6 +256,7 @@ object PhoneActions {
 
         var number: String? = null
         var label = target
+        var ambiguous: List<String>? = null
         val digits = digitsOnly(target)
         if (digits.length >= 5) {
             number = digits
@@ -252,15 +266,22 @@ object PhoneActions {
             ) == PackageManager.PERMISSION_GRANTED
             if (!canRead) return "Naam se WhatsApp ke liye Permissions mein Contacts allow karo 📒"
             for (n in target.split("|")) {
+                lastAmbiguous = null
                 val c = findContact(context, n.trim())
                 if (c != null) {
                     number = c.second
                     label = c.first
                     break
                 }
+                val a = lastAmbiguous
+                if (a != null && ambiguous == null) ambiguous = a
             }
         }
-        if (number == null) return "'" + target + "' naam ka contact nahi mila 😕"
+        if (number == null) {
+            val amb = ambiguous
+            if (amb != null) return WhatsAppLogic.ambiguousMessage(amb)
+            return "'" + target + "' naam ka contact nahi mila 😕"
+        }
 
         var d = digitsOnly(number)
         d = d.trimStart('0')
@@ -271,27 +292,48 @@ object PhoneActions {
         var url = "https://wa.me/" + d
         if (msg.isNotBlank()) url += "?text=" + Uri.encode(msg)
 
-        val wa = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-        wa.setPackage("com.whatsapp")
-        if (!launch(context, wa)) {
-            if (!launch(context, Intent(Intent.ACTION_VIEW, Uri.parse(url)))) {
-                return "WhatsApp khul nahi paya 😕"
+        // WhatsApp ya WhatsApp Business, jo phone mein ho
+        val pm = context.packageManager
+        var waPkg: String? = null
+        for (p in WhatsAppLogic.PACKAGES) {
+            if (pm.getLaunchIntentForPackage(p) != null) {
+                waPkg = p
+                break
             }
         }
+        if (waPkg == null) return "WhatsApp phone mein nahi mila 😕"
+
+        val wa = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+        wa.setPackage(waPkg)
+        if (!launch(context, wa)) return "WhatsApp khul nahi paya 😕"
         if (msg.isBlank()) return label + " ki WhatsApp chat khol di 💬"
 
-        nap(3500)
         val svc = JarvisAccessibilityService.instance
             ?: return label + " ki chat mein message likh diya, Send aap daba do 💬"
-        var sent = svc.clickBest("send")
-        if (!sent) {
+
+        // Andhe 3.5 second ki jagah: chat tayyar hone tak ruko (Send button dikhne tak, max 10 sec)
+        val ready = waitFor(10000, 300) {
+            WhatsAppLogic.isWhatsAppPackage(svc.currentPackage()) && svc.whatsAppSendVisible()
+        }
+        var sent = false
+        if (ready) {
+            nap(250)
+            sent = svc.clickWhatsAppSend()
+        } else if (WhatsAppLogic.isWhatsAppPackage(svc.currentPackage())) {
+            // WhatsApp khula hai par Send button pakda nahi gaya: aakhri koshish screenshot se
             val r = Brain.visionTap(context, "Send button (paper plane icon)")
             sent = r.contains("par tap kar diya")
         }
-        return if (sent) {
+        if (!sent) return label + " ki chat mein message likh diya, Send aap daba do 💬"
+
+        // Send ke baad button mic ban jata hai: gayab hua matlab message chala gaya
+        val gone = waitFor(2500, 250) {
+            WhatsAppLogic.isWhatsAppPackage(svc.currentPackage()) && !svc.whatsAppSendVisible()
+        }
+        return if (gone) {
             label + " ko WhatsApp par bhej diya 💬"
         } else {
-            label + " ki chat mein message likh diya, Send aap daba do 💬"
+            label + " ke liye Send dabaya, par pakka nahi hua, chat ek baar dekh lo 👀"
         }
     }
 
@@ -329,7 +371,11 @@ object PhoneActions {
                 }
             }
         }
-        if (CommandFixLogic.ambiguousNames(scored) != null) return null
+        val amb = CommandFixLogic.ambiguousNames(scored)
+        if (amb != null) {
+            lastAmbiguous = amb
+            return null
+        }
         return best
     }
 
