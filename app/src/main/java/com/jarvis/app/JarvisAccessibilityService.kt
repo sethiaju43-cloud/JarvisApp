@@ -233,6 +233,51 @@ class JarvisAccessibilityService : AccessibilityService() {
         return false
     }
 
+    /** WhatsApp search ke natije: naam wali rows (typing box aur lambe message-snippet chhodke) */
+    private fun findWhatsAppRows(words: List<String>, maxLen: Int): List<AccessibilityNodeInfo> {
+        val out = ArrayList<AccessibilityNodeInfo>()
+        try {
+            val root = activeRoot() ?: return out
+            if (!WhatsAppLogic.isWhatsAppPackage(root.packageName?.toString())) return out
+            val all = ArrayList<AccessibilityNodeInfo>()
+            collectNodes(root, all, 0)
+            val seen = HashSet<String>()
+            for (n in all) {
+                if (!n.isVisibleToUser || n.isEditable) continue
+                val label = labelOf(n)
+                if (label.isEmpty() || label.length > maxLen) continue
+                if (!WhatsAppLogic.matchesAllWords(label, words)) continue
+                if (seen.add(label.lowercase())) out.add(n)
+            }
+        } catch (e: Exception) {
+        }
+        return out
+    }
+
+    /** WhatsApp search ke natije ke naam */
+    fun whatsAppResultNames(words: List<String>, maxLen: Int): List<String> {
+        return findWhatsAppRows(words, maxLen).map { labelOf(it) }
+    }
+
+    /** Search ke natije mein is naam wali row dabao (chat khul jati hai). true = click ho gaya */
+    fun clickWhatsAppResult(name: String): Boolean {
+        try {
+            val words = name.lowercase().split(' ').filter { it.isNotBlank() }
+            for (n in findWhatsAppRows(words, 80)) {
+                if (!labelOf(n).equals(name, ignoreCase = true)) continue
+                var cur: AccessibilityNodeInfo? = n
+                var depth = 0
+                while (cur != null && depth < 6) {
+                    if (cur.isClickable && cur.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return true
+                    cur = cur.parent
+                    depth++
+                }
+            }
+        } catch (e: Exception) {
+        }
+        return false
+    }
+
     /** Screen par sabse sahi match wali cheez dabao (menu/3-dot ko kam number milta hai) */
     fun clickBest(text: String): Boolean {
         try {

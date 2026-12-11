@@ -21,13 +21,37 @@ object ContactSearch {
         }
     }
 
+    /** Kai naam mile the aur user se poochha tha: unka jawab yahan se chunte hain */
+    private var pending: List<String> = emptyList()
+    private var pendingAt = 0L
+
+    private fun openRow(svc: JarvisAccessibilityService, name: String): String {
+        pending = emptyList()
+        return if (svc.clickWhatsAppResult(name)) {
+            "$name ki chat khol di 💬"
+        } else {
+            "\"$name\" mila par khul nahi paya, ek baar tap kar do 👆"
+        }
+    }
+
     fun handle(ctx: Context, raw: String): String? {
         val said = raw.trim().trimEnd('.', '?', '।')
+        // Pichli baar kai naam mile the: ab user ke jawab se ek chuno
+        val pend = pending
+        if (pend.isNotEmpty() && System.currentTimeMillis() - pendingAt < 120000L) {
+            val s0 = JarvisAccessibilityService.instance
+            if (s0 != null && s0.currentPackage() == PKG) {
+                val choice = WhatsAppLogic.chooseFrom(pend, english(said))
+                if (choice != null) return openRow(s0, choice)
+            }
+        }
         val m = nameLast.find(said) ?: nameFirst.find(said) ?: return null
         val svc = JarvisAccessibilityService.instance ?: return null
         if (!whatsapp.containsMatchIn(said) && svc.currentPackage() != PKG) return null
-        val name = english(m.groupValues[1].replace(whatsapp, "").trim().substringBefore(" "))
-        if (name.isBlank()) return null
+        val spoken = english(m.groupValues[1].replace(whatsapp, "").trim())
+        val words = spoken.split(" ").filter { it.isNotBlank() }
+        // Search box mein pehla shabd hi likhte hain (zyada natije), phir poore naam se chhaantte hain
+        val name = words.firstOrNull() ?: return null
         val launch = ctx.packageManager.getLaunchIntentForPackage(PKG) ?: return "WhatsApp nahi mili 😕"
         return try {
             if (svc.currentPackage() != PKG) {
@@ -37,8 +61,24 @@ object ContactSearch {
             if (svc.currentPackage() != PKG) return "WhatsApp saamne nahi aayi 😕"
             svc.clickBest("search")
             Thread.sleep(1200)
-            if (svc.currentPackage() != PKG || !svc.typeText(name)) "WhatsApp ka search box nahi mila 😕"
-            else "WhatsApp mein \"$name\" search kar diya. Sahi naam par tap kar lo 👆"
+            if (svc.currentPackage() != PKG || !svc.typeText(name)) return "WhatsApp ka search box nahi mila 😕"
+
+            // Natije aane tak ruko (max ~4 sec), phir khud sahi chat kholo ya poochho
+            var names: List<String> = emptyList()
+            var tries = 0
+            while (tries < 10) {
+                Thread.sleep(400)
+                names = svc.whatsAppResultNames(words, 60)
+                if (names.isEmpty() && words.size > 1) names = svc.whatsAppResultNames(listOf(name), 60)
+                if (names.isNotEmpty()) break
+                tries++
+            }
+            if (names.isEmpty()) return "WhatsApp mein \"$spoken\" naam ka koi contact ya chat nahi mila 😕 Naam dubara bolo"
+            val pick = WhatsAppLogic.pick(names, spoken)
+            if (pick != null) return openRow(svc, pick)
+            pending = names
+            pendingAt = System.currentTimeMillis()
+            WhatsAppLogic.chooseMessage(names)
         } catch (e: Exception) {
             "Search nahi ho paya 😕"
         }
