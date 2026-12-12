@@ -2,12 +2,14 @@ package com.jarvis.app
 
 import android.content.Intent
 import android.content.res.ColorStateList
+import android.graphics.Outline
 import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
+import android.view.ViewOutlineProvider
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -148,7 +150,11 @@ class DesignActivity : ScreenActivity() {
         val fcur = AppTheme.frame(c)
         gridRows(AppTheme.frameNames.indices.map { frameCell(it, it == fcur) }, 4)
 
-        container.addView(UiKit.text(c, "App ka launcher icon (phone ki home screen wala) Android ki wajah se yahan se nahi badal sakta, wo sirf app ke andar ka look hai.", 11f, dim = true))
+        // ---------- App icon ----------
+        container.addView(UiKit.section(c, "\uD83E\uDDE9 App icon (home screen wala)"))
+        container.addView(UiKit.text(c, "Phone ki home screen par Jarvis ka icon yahan se badlo. Badalne ke baad launcher ko naya icon dikhane mein 5-10 second lag sakte hain.", 12f, dim = true))
+        val curIcon = IconSwitcher.current(c)
+        gridRows(IconSwitcher.options.map { iconCell(it, it.id == curIcon) }, 3)
     }
 
     // ---------- chhote tukde ----------
@@ -262,6 +268,43 @@ class DesignActivity : ScreenActivity() {
         box.setOnClickListener {
             AppTheme.setFrame(this, idx)
             changed(true)
+        }
+        return box
+    }
+
+    private fun iconCell(o: IconSwitcher.Option, selected: Boolean): View {
+        val cur = AppTheme.current(this)
+        val box = LinearLayout(this)
+        box.orientation = LinearLayout.VERTICAL
+        box.gravity = Gravity.CENTER_HORIZONTAL
+        box.layoutParams = cellLp()
+        val bg = GradientDrawable()
+        bg.cornerRadius = dpi(16).toFloat()
+        bg.setColor(AppTheme.cardColor(cur))
+        bg.setStroke(dpi(if (selected) 3 else 1), if (selected) cur.text else AppTheme.alpha(cur.accent, 0x55))
+        box.background = bg
+        box.setPadding(dpi(6), dpi(6), dpi(6), dpi(6))
+        val iv = ImageView(this)
+        iv.scaleType = ImageView.ScaleType.CENTER_CROP
+        iv.setImageResource(o.previewRes)
+        iv.clipToOutline = true
+        iv.outlineProvider = object : ViewOutlineProvider() {
+            override fun getOutline(view: View, outline: Outline) {
+                outline.setRoundRect(0, 0, view.width, view.height, dpi(14).toFloat())
+            }
+        }
+        iv.layoutParams = LinearLayout.LayoutParams(dpi(64), dpi(64))
+        box.addView(iv)
+        val label = UiKit.text(this, (if (selected) "\u2713 " else "") + o.name, 11f, bold = selected)
+        label.gravity = Gravity.CENTER
+        box.addView(label)
+        box.setOnClickListener {
+            if (IconSwitcher.set(this, o.id)) {
+                UiKit.toast(this, o.name + " icon laga diya \uD83C\uDF89 (launcher ko 5-10 sec lag sakte hain)")
+            } else {
+                UiKit.toast(this, "Icon nahi badal paya \uD83D\uDE15")
+            }
+            changed(false)
         }
         return box
     }
