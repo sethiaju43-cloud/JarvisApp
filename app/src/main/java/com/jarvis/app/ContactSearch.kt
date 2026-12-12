@@ -42,7 +42,7 @@ object ContactSearch {
     private fun openRow(svc: JarvisAccessibilityService, name: String): String {
         pending = emptyList()
         if (!svc.clickWhatsAppResult(name)) {
-            return "\"$name\" mila par khul nahi paya, ek baar tap kar do \U0001f446"
+            return "\"$name\" mila par khul nahi paya, ek baar tap kar do 👆"
         }
         // Dabane ke baad dekho ki sach mein chat khuli (message box dikha) ya nahi
         var open = false
@@ -56,9 +56,9 @@ object ContactSearch {
             i++
         }
         return if (open) {
-            "$name ki chat khul gayi \U0001f4ac"
+            "$name ki chat khul gayi 💬"
         } else {
-            "$name par tap kiya, par chat khuli pakka nahi dikhi, ek baar dekh lo \U0001f440"
+            "$name par tap kiya, par chat khuli pakka nahi dikhi, ek baar dekh lo 👀"
         }
     }
 
