@@ -34,6 +34,9 @@ object YouTubeLogic {
         "open", "ओपन", "opan", "khol", "kholo", "खोलो", "खोल", "kholna",
         "tum", "tu", "aap", "khud", "to", "तो", "bhi", "भी", "video", "वीडियो", "videos", "hi", "ही"
     )
+    // "...search karo jo pehle song aayega use chalao": 'jo' ke baad "pehla" ho to wo naam nahi, "pehla result chalao" hai
+    private val FIRST = setOf("pehle", "pehla", "pahle", "pahla", "first", "पहले", "पहला", "पहली")
+
     private val RESUME_SET = setOf(
         "video", "वीडियो", "gaana", "गाना", "gana", "chalao", "चलाओ", "play", "प्ले", "karo", "करो", "phir", "फिर", "se", "से",
         "dobara", "दोबारा", "resume", "wapas", "वापस", "shuru", "शुरू", "dubara"
@@ -44,7 +47,7 @@ object YouTubeLogic {
     fun parse(text: String): YtCmd? {
         val raw = text.substringBefore("\n\n[").trim()
         val tk = PhoneScanLogic.tokens(raw)
-        if (tk.isEmpty() || tk.size > 18) return null
+        if (tk.isEmpty() || tk.size > 24) return null
         if (tk.any { it in NEG }) return null
         val set = tk.toSet()
         fun any(vararg w: String): Boolean = w.any { it in set }
@@ -81,9 +84,16 @@ object YouTubeLogic {
         ) return YtCmd(YtKind.RESUME)
 
         if (hasYt && (play || search)) {
-            val q = cleanQuery(tk)
+            var qTokens = tk
+            var playFirst = false
+            val jo = tk.indexOfFirst { it == "jo" || it == "जो" }
+            if (jo > 0 && tk.drop(jo + 1).take(3).any { it in FIRST }) {
+                qTokens = tk.subList(0, jo)
+                playFirst = true
+            }
+            val q = cleanQuery(qTokens)
             if (q.isBlank()) return null
-            return YtCmd(if (play) YtKind.SEARCH_PLAY else YtKind.SEARCH, query = q)
+            return YtCmd(if (play || playFirst) YtKind.SEARCH_PLAY else YtKind.SEARCH, query = q)
         }
         return null
     }

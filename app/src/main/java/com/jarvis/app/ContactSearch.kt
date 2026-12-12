@@ -19,11 +19,18 @@ object ContactSearch {
     private val whatsapp = Regex("(?:whatsapp|व्हाट्सएप|व्हाट्सऐप|वाट्सएप)", RegexOption.IGNORE_CASE)
 
     fun english(name: String): String = name.trim().split(" ").joinToString(" ") { w ->
-        if (Build.VERSION.SDK_INT < 29 || w.none { it in '\u0900'..'\u097F' }) w else {
+        val loan = LatinLogic.loan(w)
+        if (loan != null) {
+            loan
+        } else if (Build.VERSION.SDK_INT < 29 || w.none { it in '\u0900'..'\u097F' }) {
+            w
+        } else {
             var t = Transliterator.getInstance("Devanagari-Latin; Latin-ASCII").transliterate(w)
             // "\u0938\u093f\u0902\u0939" = "singh" (simh nahi)
             if (w.contains("\u0902\u0939")) t = t.replace("mha", "ngha").replace("mh", "ngh")
-            // "राम" = "rama" nahi, "ram"
+            // Transliteration beech mein ' daalta hai ("n'yu"), use hata do
+            t = LatinLogic.stripMarks(t)
+            // "\u0930\u093e\u092e" = "rama" nahi, "ram"
             if (w.last() in '\u0915'..'\u0939') t.removeSuffix("a") else t
         }
     }
@@ -34,10 +41,24 @@ object ContactSearch {
 
     private fun openRow(svc: JarvisAccessibilityService, name: String): String {
         pending = emptyList()
-        return if (svc.clickWhatsAppResult(name)) {
-            "$name ki chat khol di 💬"
+        if (!svc.clickWhatsAppResult(name)) {
+            return "\"$name\" mila par khul nahi paya, ek baar tap kar do \U0001f446"
+        }
+        // Dabane ke baad dekho ki sach mein chat khuli (message box dikha) ya nahi
+        var open = false
+        var i = 0
+        while (i < 9) {
+            Thread.sleep(400)
+            if (svc.whatsAppChatOpen()) {
+                open = true
+                break
+            }
+            i++
+        }
+        return if (open) {
+            "$name ki chat khul gayi \U0001f4ac"
         } else {
-            "\"$name\" mila par khul nahi paya, ek baar tap kar do 👆"
+            "$name par tap kiya, par chat khuli pakka nahi dikhi, ek baar dekh lo \U0001f440"
         }
     }
 

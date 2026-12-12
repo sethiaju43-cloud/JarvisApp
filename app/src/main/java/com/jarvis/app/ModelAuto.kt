@@ -15,6 +15,8 @@ object ModelAuto {
         "embed", "tts", "whisper", "audio", "imagen", "image", "veo", "live", "transcribe", "moderation",
         "guard", "safeguard", "robotics", "aqa", "learnlm", "computer-use", "dall", "rerank", "ocr",
         "deep-research", "speech", "vision-preview",
+        // Gemini ke image/music models ("nano-banana" naam mein "image" nahi hota, isliye alag se)
+        "banana", "lyria", "genie",
         // awaaz / coding ke khaas models, aam baat-cheet aur phone ke kaam ke liye nahi
         "voxtral", "codestral", "devstral"
     )

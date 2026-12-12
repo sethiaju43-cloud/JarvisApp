@@ -120,15 +120,38 @@ object WhatsAppLogic {
         "haan", "han", "ha", "haa", "haanji", "yes", "yeah", "yehi", "yahi", "ji", "theek", "ok", "okay",
         "हाँ", "हां", "हा", "जी", "यही", "ठीक"
     )
+    // Lambe jawab mein ("yahi to hai bhai yahi khol do") sirf pakke "haan" jaise shabd maane jate hain
+    private val STRONG_YES = setOf("haan", "han", "haanji", "yes", "yeah", "yehi", "yahi", "हाँ", "हां", "यही")
     private val NO = setOf("nahi", "nahin", "nahii", "no", "na", "nope", "नहीं", "नही", "ना")
+    private val STRONG_NO = setOf("nahi", "nahin", "nahii", "no", "nope", "नहीं", "नही")
 
     fun isNo(said: String): Boolean {
         val w = wordsOf(said)
-        return w.size <= 3 && w.any { NO.contains(it) }
+        if (w.size <= 3 && w.any { NO.contains(it) }) return true
+        return w.size <= 14 && w.any { STRONG_NO.contains(it) }
     }
 
     fun isYes(said: String): Boolean {
+        if (isNo(said)) return false
         val w = wordsOf(said)
-        return w.size <= 3 && w.any { YES.contains(it) } && !isNo(said)
+        if (w.size <= 3 && w.any { YES.contains(it) }) return true
+        return w.size <= 14 && w.any { STRONG_YES.contains(it) }
+    }
+
+    /** Status/story wali row ("MITALI SETHI's status. 0 new updates"): ye chat nahi hai, naam ki jagah na gino */
+    fun isStatusRow(label: String?): Boolean {
+        if (label == null) return false
+        val l = label.lowercase()
+        if (l.contains("new update")) return true
+        if (l.contains("'s status") || l.contains("\u2019s status")) return true
+        return l.contains("स्टेटस")
+    }
+
+    /** Chat ke message box ka hint ("Message"); search box ka hint "Search" hota hai */
+    fun isMessageBoxHint(hint: String?): Boolean {
+        if (hint == null) return false
+        val h = hint.lowercase()
+        if (h.contains("search") || h.contains("सर्च") || h.contains("खोज")) return false
+        return h.contains("message") || h.contains("मैसेज") || h.contains("संदेश")
     }
 }

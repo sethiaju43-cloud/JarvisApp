@@ -111,4 +111,26 @@ class WhatsAppLogicTest {
         assertFalse(WhatsAppLogic.isVoiceLabel(""))
         assertFalse(WhatsAppLogic.isVoiceLabel(null))
     }
+
+    @Test
+    fun longYesSentenceIsYes() {
+        assertTrue(WhatsAppLogic.isYes("यही तो है भाई यही खोल दो जो दिख रहा है"))
+        assertTrue(WhatsAppLogic.isYes("yahi to hai bhai yahi khol do"))
+        assertFalse(WhatsAppLogic.isYes("yahi nahi hai bhai dusra wala"))
+        assertTrue(WhatsAppLogic.isNo("yahi nahi hai bhai dusra wala"))
+    }
+
+    @Test
+    fun statusRowIsNotAChat() {
+        assertTrue(WhatsAppLogic.isStatusRow("MITALI SETHI's status. 0 new updates"))
+        assertFalse(WhatsAppLogic.isStatusRow("MITALI SETHI"))
+        assertFalse(WhatsAppLogic.isStatusRow(null))
+    }
+
+    @Test
+    fun messageBoxHint() {
+        assertTrue(WhatsAppLogic.isMessageBoxHint("Message"))
+        assertFalse(WhatsAppLogic.isMessageBoxHint("Search…"))
+        assertFalse(WhatsAppLogic.isMessageBoxHint(null))
+    }
 }

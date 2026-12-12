@@ -249,12 +249,30 @@ class JarvisAccessibilityService : AccessibilityService() {
                 if (!n.isVisibleToUser || n.isEditable) continue
                 val label = labelOf(n)
                 if (label.isEmpty() || label.length > maxLen) continue
+                if (WhatsAppLogic.isStatusRow(label)) continue
                 if (!WhatsAppLogic.matchesAllWords(label, words)) continue
                 if (seen.add(label.lowercase())) out.add(n)
             }
         } catch (e: Exception) {
         }
         return out
+    }
+
+    /** WhatsApp mein ab kisi chat ka message box dikh raha hai? (search screen ka box "Search" hota hai, chat ka "Message") */
+    fun whatsAppChatOpen(): Boolean {
+        try {
+            val root = activeRoot() ?: return false
+            if (!WhatsAppLogic.isWhatsAppPackage(root.packageName?.toString())) return false
+            val all = ArrayList<AccessibilityNodeInfo>()
+            collectNodes(root, all, 0)
+            for (n in all) {
+                if (!n.isVisibleToUser || !n.isEditable) continue
+                val hint = n.hintText?.toString() ?: ""
+                if (WhatsAppLogic.isMessageBoxHint(hint + " " + labelOf(n))) return true
+            }
+        } catch (e: Exception) {
+        }
+        return false
     }
 
     /** WhatsApp search ke natije ke naam */
