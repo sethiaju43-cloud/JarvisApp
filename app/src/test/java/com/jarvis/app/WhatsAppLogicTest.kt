@@ -60,8 +60,8 @@ class WhatsAppLogicTest {
     @Test
     fun fullNameChoosesAmongTwo() {
         val names = listOf("Mitali Shetty", "Mitali Sharma")
-        assertEquals("Mitali Shetty", WhatsAppLogic.pick(names, "mitali setti"))
         assertEquals("Mitali Sharma", WhatsAppLogic.pick(names, "Mitali Sharma"))
+        assertNull(WhatsAppLogic.pick(names, "mitali setti"))
     }
 
     @Test
@@ -76,5 +76,30 @@ class WhatsAppLogicTest {
         assertEquals("Mitali Shetty", WhatsAppLogic.chooseFrom(names, "shetty wali"))
         assertNull(WhatsAppLogic.chooseFrom(names, "mitali"))
         assertNull(WhatsAppLogic.chooseFrom(emptyList(), "mitali"))
+    }
+
+    @Test
+    fun soundAlikeNameIsNeverOpenedDirectly() {
+        // Asli galti: "shetty" bola, par "SETHI" seedha khul gaya
+        assertNull(WhatsAppLogic.pick(listOf("MITALI SETHI"), "mitali setti"))
+    }
+
+    @Test
+    fun singleSoundAlikeAsksWithName() {
+        val m = WhatsAppLogic.chooseMessage(listOf("MITALI SETHI"), "mitali setti")
+        assertTrue(m.contains("MITALI SETHI"))
+        assertTrue(m.contains("haan"))
+    }
+
+    @Test
+    fun yesAndNo() {
+        assertTrue(WhatsAppLogic.isYes("haan"))
+        assertTrue(WhatsAppLogic.isYes("हाँ"))
+        assertTrue(WhatsAppLogic.isYes("haan yehi"))
+        assertFalse(WhatsAppLogic.isYes("nahi"))
+        assertTrue(WhatsAppLogic.isNo("नहीं"))
+        assertTrue(WhatsAppLogic.isNo("nahi nahi"))
+        assertFalse(WhatsAppLogic.isYes("mitali shetty kholo"))
+        assertFalse(WhatsAppLogic.isNo("mitali shetty kholo"))
     }
 }

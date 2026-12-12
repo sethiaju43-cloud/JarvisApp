@@ -11,11 +11,18 @@ object ContactSearch {
     // Dono tareeke: "<naam> सर्च करके…" aur "सर्च करो <naam>"
     private val nameFirst = Regex("^(?:.*(?:ओपन करो|खोलो|kholo|open karo|में|mein) )?(?:(?:और|aur) )?(?:(?:इसमें|उसमें) )?(.+?) (?:को )?(?:सर्च|search) ?(?:करके|कर के|करो|करें|karke|karo)", RegexOption.IGNORE_CASE)
     private val nameLast = Regex("(?:सर्च करो|सर्च करें|search karo) (.+)", RegexOption.IGNORE_CASE)
+    // "<naam> \u0915\u093e \u091a\u0948\u091f \u0916\u094b\u0932\u094b" (STT kabhi "\u091a\u0948\u091f" ko "\u091a\u093e\u0930\u094d\u091f" sunta hai)
+    private val nameChat = Regex("^(?:.*?(?:ओपन करो|खोलो|kholo|open karo) )?(?:(?:और|aur|फिर|phir) )?(.+?) (?:का|की|ke|ka|ki) (?:चैट|चार्ट|चैटिंग|chat|chatting)(?: बॉक्स| box| रूम| room)?", RegexOption.IGNORE_CASE)
+    // "...search karo aur uska chat kholo": naam sirf "aur" se pehle tak
+    private val connector = Regex("(?:^|\\s+)(?:और|aur|फिर|phir|then|and|उसका|उसकी|उसके|uska|uski|uske)(?:\\s.*)?$", RegexOption.IGNORE_CASE)
+    private fun cutAtConnector(s: String): String = s.replace(connector, "").trim()
     private val whatsapp = Regex("(?:whatsapp|व्हाट्सएप|व्हाट्सऐप|वाट्सएप)", RegexOption.IGNORE_CASE)
 
     fun english(name: String): String = name.trim().split(" ").joinToString(" ") { w ->
         if (Build.VERSION.SDK_INT < 29 || w.none { it in '\u0900'..'\u097F' }) w else {
-            val t = Transliterator.getInstance("Devanagari-Latin; Latin-ASCII").transliterate(w)
+            var t = Transliterator.getInstance("Devanagari-Latin; Latin-ASCII").transliterate(w)
+            // "\u0938\u093f\u0902\u0939" = "singh" (simh nahi)
+            if (w.contains("\u0902\u0939")) t = t.replace("mha", "ngha").replace("mh", "ngh")
             // "राम" = "rama" nahi, "ram"
             if (w.last() in '\u0915'..'\u0939') t.removeSuffix("a") else t
         }
@@ -36,19 +43,31 @@ object ContactSearch {
 
     fun handle(ctx: Context, raw: String): String? {
         val said = raw.trim().trimEnd('.', '?', '।')
-        // Pichli baar kai naam mile the: ab user ke jawab se ek chuno
+        // Pichli baar poochha tha (kai naam mile ya naam pakka nahi tha): ab user ke jawab se kaam karo
         val pend = pending
         if (pend.isNotEmpty() && System.currentTimeMillis() - pendingAt < 120000L) {
             val s0 = JarvisAccessibilityService.instance
             if (s0 != null && s0.currentPackage() == PKG) {
-                val choice = WhatsAppLogic.chooseFrom(pend, english(said))
+                val sayEn = english(said)
+                if (WhatsAppLogic.isNo(said) || WhatsAppLogic.isNo(sayEn)) {
+                    pending = emptyList()
+                    return "Theek hai, kuch nahi kholi. Naam dubara bolo 🙂"
+                }
+                val yes = WhatsAppLogic.isYes(said) || WhatsAppLogic.isYes(sayEn)
+                val choice = if (pend.size == 1 && yes) pend[0] else WhatsAppLogic.chooseFrom(pend, sayEn)
                 if (choice != null) return openRow(s0, choice)
             }
         }
-        val m = nameLast.find(said) ?: nameFirst.find(said) ?: return null
+        var rawName = ""
+        val ml = nameLast.find(said)
+        if (ml != null) rawName = cutAtConnector(ml.groupValues[1])
+        if (rawName.isBlank()) {
+            val mf = nameFirst.find(said) ?: nameChat.find(said) ?: return null
+            rawName = mf.groupValues[1]
+        }
         val svc = JarvisAccessibilityService.instance ?: return null
         if (!whatsapp.containsMatchIn(said) && svc.currentPackage() != PKG) return null
-        val spoken = english(m.groupValues[1].replace(whatsapp, "").trim())
+        val spoken = english(rawName.replace(whatsapp, "").trim())
         val words = spoken.split(" ").filter { it.isNotBlank() }
         // Search box mein pehla shabd hi likhte hain (zyada natije), phir poore naam se chhaantte hain
         val name = words.firstOrNull() ?: return null
@@ -78,7 +97,7 @@ object ContactSearch {
             if (pick != null) return openRow(svc, pick)
             pending = names
             pendingAt = System.currentTimeMillis()
-            WhatsAppLogic.chooseMessage(names)
+            WhatsAppLogic.chooseMessage(names, spoken)
         } catch (e: Exception) {
             "Search nahi ho paya 😕"
         }

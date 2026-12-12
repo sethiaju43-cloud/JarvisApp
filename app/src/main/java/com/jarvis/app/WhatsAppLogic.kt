@@ -29,7 +29,7 @@ object WhatsAppLogic {
     }
 
     private fun wordsOf(s: String): List<String> =
-        s.lowercase().split(' ', '-', '.', ',').filter { it.isNotBlank() }
+        s.lowercase().split(' ', '-', '.', ',', '?', '!', '।').filter { it.isNotBlank() }
 
     /**
      * Awaaz ka dhaancha: swar (a e i o u) aur h, y hata do, dohre akshar ek karo.
@@ -76,14 +76,50 @@ object WhatsAppLogic {
         return if (byWord.size == 1) byWord[0] else null
     }
 
-    /** Search ke natije mein kaun sa naam seedha kholna hai. Ek hi hai ya jawab saaf hai to wo, warna null (poochhna padega) */
-    fun pick(names: List<String>, spoken: String): String? {
-        if (names.size == 1) return names[0]
-        return chooseFrom(names, spoken)
+    /** Naam sach mein milta hai? Bola hua har shabd naam ke andar likha ho (awaaz-jaisa kaafi nahi). */
+    fun strictMatch(name: String, words: List<String>): Boolean {
+        if (words.isEmpty()) return false
+        val n = name.lowercase()
+        return words.all { it.isNotBlank() && n.contains(it.lowercase()) }
     }
 
-    /** Kai naam mile to poochhne wala jawab */
-    fun chooseMessage(names: List<String>): String {
+    /**
+     * Search ke natije mein kaun sa naam seedha kholna hai.
+     * Sirf tab jab naam sach mein milta ho. "setti" aur "SETHI" jaise awaaz-jaise naam par seedha nahi kholte,
+     * un par null milta hai aur user se poochha jata hai.
+     */
+    fun pick(names: List<String>, spoken: String): String? {
+        val words = wordsOf(spoken)
+        val strict = names.filter { strictMatch(it, words) }
+        if (strict.size == 1) return strict[0]
+        if (strict.size > 1) {
+            val exact = strict.filter { it.trim().equals(spoken.trim(), ignoreCase = true) }
+            if (exact.size == 1) return exact[0]
+        }
+        return null
+    }
+
+    /** Poochhne wala jawab: ek naam mila par pakka nahi, ya kai naam mile */
+    fun chooseMessage(names: List<String>, spoken: String): String {
+        if (names.size == 1) {
+            return "WhatsApp mein \"" + spoken + "\" naam seedha nahi mila, sirf \"" + names[0] + "\" mila. Yehi kholun? (haan / nahi)"
+        }
         return "WhatsApp mein " + names.take(4).joinToString(", ") + " mile. Kaun sa kholun? Poora naam bolo 🙂"
+    }
+
+    private val YES = setOf(
+        "haan", "han", "ha", "haa", "haanji", "yes", "yeah", "yehi", "yahi", "ji", "theek", "ok", "okay",
+        "हाँ", "हां", "हा", "जी", "यही", "ठीक"
+    )
+    private val NO = setOf("nahi", "nahin", "nahii", "no", "na", "nope", "नहीं", "नही", "ना")
+
+    fun isNo(said: String): Boolean {
+        val w = wordsOf(said)
+        return w.size <= 3 && w.any { NO.contains(it) }
+    }
+
+    fun isYes(said: String): Boolean {
+        val w = wordsOf(said)
+        return w.size <= 3 && w.any { YES.contains(it) } && !isNo(said)
     }
 }

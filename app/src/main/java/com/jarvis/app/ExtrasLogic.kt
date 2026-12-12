@@ -31,6 +31,7 @@ object YouTubeLogic {
         "sunao", "सुनाओ", "suna", "सुना", "dhundo", "ढूंढो", "dhundh", "dikhao", "दिखाओ", "do", "दो", "dena", "hai", "है", "hain",
         "na", "ना", "theek", "ठीक", "karna", "करना", "chahta", "chahiye", "चाहिए", "mujhe", "मुझे", "please", "plz",
         "jarvis", "jarvi", "जार्विस", "zara", "जरा", "ek", "एक", "wala", "wali", "वाला", "वाली", "abhi", "अब", "ab",
+        "open", "ओपन", "opan", "khol", "kholo", "खोलो", "खोल", "kholna",
         "tum", "tu", "aap", "khud", "to", "तो", "bhi", "भी", "video", "वीडियो", "videos", "hi", "ही"
     )
     private val RESUME_SET = setOf(

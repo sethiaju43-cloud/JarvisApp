@@ -396,7 +396,17 @@ class JarvisAccessibilityService : AccessibilityService() {
     }
 
     /** Jahan cursor hai (ya pehla likhne wala dabba) wahan text likho */
+    /** Hindi bola ho to bhi box mein English akshar (Hinglish) likho. Settings key "type_latin", default ON */
+    private fun latinTyping(): Boolean {
+        return try {
+            getSharedPreferences("jarvis", MODE_PRIVATE).getBoolean("type_latin", true)
+        } catch (e: Exception) {
+            true
+        }
+    }
+
     fun typeText(text: String): Boolean {
+        val typed = if (latinTyping()) ContactSearch.english(text) else text
         try {
             val root = activeRoot() ?: return false
             var target: AccessibilityNodeInfo? = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
@@ -406,7 +416,7 @@ class JarvisAccessibilityService : AccessibilityService() {
             if (target == null) return false
             val args = Bundle()
             args.putCharSequence(
-                AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text
+                AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, typed
             )
             return target.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
         } catch (e: Exception) {

@@ -71,7 +71,9 @@ object YouTubeControl {
         }
     }
 
-    private fun searchPlay(ctx: Context, svc: JarvisAccessibilityService, q: String, play: Boolean): String {
+    private fun searchPlay(ctx: Context, svc: JarvisAccessibilityService, q0: String, play: Boolean): String {
+        // Search English akshar (Hinglish) mein, Hindi bola ho tab bhi
+        val q = ContactSearch.english(q0)
         CommandHandler.petHidden(true)
         try {
             val i = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/results?search_query=" + Uri.encode(q)))
