@@ -16,6 +16,11 @@ object IconSwitcher {
         Option("blue", "Neon Blue", "com.jarvis.app.IconBlue", R.drawable.ic_jv_fg_blue),
         Option("red", "Red Power", "com.jarvis.app.IconRed", R.drawable.ic_jv_fg_red),
         Option("pink", "Pink Hacker", "com.jarvis.app.IconPink", R.drawable.ic_jv_fg_pink),
+        Option("hack87", "Hacker 87%", "com.jarvis.app.IconHack87", R.drawable.ic_jv_fg_hack87),
+        Option("hack93", "Hacker 93%", "com.jarvis.app.IconHack93", R.drawable.ic_jv_fg_hack93),
+        Option("hello", "Hello Pink", "com.jarvis.app.IconHello", R.drawable.ic_jv_fg_hello),
+        Option("love", "Red Love", "com.jarvis.app.IconLove", R.drawable.ic_jv_fg_love),
+        Option("rose", "Red Rose", "com.jarvis.app.IconRose", R.drawable.ic_jv_fg_rose),
         Option("dp", "Purana DP", "com.jarvis.app.IconDp", R.drawable.jarvis_dp)
     )
 
