@@ -102,4 +102,13 @@ class WhatsAppLogicTest {
         assertFalse(WhatsAppLogic.isYes("mitali shetty kholo"))
         assertFalse(WhatsAppLogic.isNo("mitali shetty kholo"))
     }
+
+    @Test
+    fun voiceLabelIsNotSend() {
+        assertTrue(WhatsAppLogic.isVoiceLabel("Voice message"))
+        assertTrue(WhatsAppLogic.isVoiceLabel("वॉइस मैसेज"))
+        assertFalse(WhatsAppLogic.isVoiceLabel("Send"))
+        assertFalse(WhatsAppLogic.isVoiceLabel(""))
+        assertFalse(WhatsAppLogic.isVoiceLabel(null))
+    }
 }

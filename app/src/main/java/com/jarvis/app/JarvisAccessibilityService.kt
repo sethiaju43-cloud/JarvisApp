@@ -204,7 +204,10 @@ class JarvisAccessibilityService : AccessibilityService() {
             for (n in all) {
                 if (!n.isVisibleToUser) continue
                 val id = n.viewIdResourceName ?: ""
-                if (id.endsWith(":id/send") || WhatsAppLogic.isSendLabel(labelOf(n))) found.add(n)
+                val label = labelOf(n)
+                // Mic button ki id bhi "send" ho sakti hai: label "Voice message" ho to use Send na maano
+                val byId = id.endsWith(":id/send") && !WhatsAppLogic.isVoiceLabel(label)
+                if (byId || WhatsAppLogic.isSendLabel(label)) found.add(n)
             }
         } catch (e: Exception) {
         }

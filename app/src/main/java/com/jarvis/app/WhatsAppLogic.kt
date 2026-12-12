@@ -22,6 +22,15 @@ object WhatsAppLogic {
         return SEND_LABELS.contains(l)
     }
 
+    /** Mic / voice message button ka label? Wo Send nahi hai, chahe uski resource-id "send" jaisi ho. */
+    fun isVoiceLabel(label: String?): Boolean {
+        if (label == null) return false
+        val l = label.trim().lowercase()
+        if (l.isEmpty()) return false
+        return l.contains("voice") || l.contains("mic") || l.contains("record") ||
+            l.contains("वॉइस") || l.contains("आवाज") || l.contains("रिकॉर्ड")
+    }
+
     /** Ek hi naam ke kai contact hon to poochhne wala jawab */
     fun ambiguousMessage(names: List<String>): String {
         val list = names.take(4).joinToString(", ")
