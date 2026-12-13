@@ -147,6 +147,68 @@ class SettingsActivity : ScreenActivity() {
         container.addView(UiKit.text(c, "Mic sirf tab chalta hai jab aap button dabate ho. Background mein chupke se kabhi nahi sunta. (Wake-word / hamesha sunna: pending, jaan-boojhkar nahi banaya.)", 12f, dim = true))
         refreshVoiceInfo()
 
+        // ---------- Meri awaaz (Speaker lock) ----------
+        container.addView(UiKit.section(c, "\uD83D\uDD12 Meri awaaz (Speaker lock)"))
+        val spkInfo = UiKit.text(c, SpeakerLock.statusText(c), 12f, dim = true)
+        container.addView(spkInfo)
+        container.addView(UiKit.button(c, "\u2B07\uFE0F Awaaz-pehchaan model download karo (~14 MB)") {
+            if (VoskModels.busy) {
+                UiKit.toast(c, "Download pehle se chal raha hai")
+            } else {
+                spkInfo.text = "Shuru ho raha hai..."
+                Thread {
+                    val err = VoskModels.installSpk(applicationContext) { msg -> runOnUiThread { spkInfo.text = msg } }
+                    runOnUiThread {
+                        spkInfo.text = SpeakerLock.statusText(c)
+                        UiKit.toast(c, err ?: "Awaaz-pehchaan model taiyaar \u2705")
+                    }
+                }.start()
+            }
+        })
+        container.addView(UiKit.button(c, "\uD83C\uDF99 Meri awaaz sikhao (" + SpeakerLogic.NEEDED + " vakya bolne hain)") {
+            if (!SpeakerUi.hasMic(c)) {
+                UiKit.toast(c, "Pehle mic permission allow karo")
+                startActivity(Intent(c, PermissionsActivity::class.java))
+            } else if (SpeakerLock.baseDir(c) == null || !SpeakerLock.installed(c)) {
+                UiKit.toast(c, SpeakerLock.notReadyMsg(c))
+            } else {
+                SpeakerUi.enroll(c) { rebuild() }
+            }
+        })
+        container.addView(UiKit.switchRow(c, "Sirf meri awaaz sunna (Speaker lock)", Prefs.bool(c, "speaker_lock", false)) { on ->
+            if (on && !SpeakerLock.ready(c)) {
+                Prefs.setBool(c, "speaker_lock", false)
+                UiKit.toast(c, SpeakerLock.notReadyMsg(c))
+                rebuild()
+            } else {
+                Prefs.setBool(c, "speaker_lock", on)
+                spkInfo.text = SpeakerLock.statusText(c)
+            }
+        })
+        container.addView(UiKit.button(c, "\uD83C\uDF9A Tolerance: " + (SpeakerLock.threshold(c) * 100).toInt() + " (kam = sakht)") {
+            val opts = arrayOf("Sakht (40) \u2013 sirf main", "Normal (50)", "Dheela (60) \u2013 awaaz badli ho to")
+            val vals = intArrayOf(40, 50, 60)
+            AlertDialog.Builder(c).setTitle("Awaaz kitni sakhti se milayein?")
+                .setItems(opts) { _, i ->
+                    Prefs.setInt(c, "speaker_strict", vals[i])
+                    rebuild()
+                }.show()
+        })
+        container.addView(UiKit.button(c, "\uD83E\uDDEA Awaaz test (kitni milti hai)") {
+            if (!SpeakerUi.hasMic(c)) {
+                UiKit.toast(c, "Pehle mic permission allow karo")
+            } else if (!SpeakerLock.ready(c)) {
+                UiKit.toast(c, SpeakerLock.notReadyMsg(c))
+            } else {
+                SpeakerUi.test(c)
+            }
+        })
+        container.addView(UiKit.button(c, "\uD83D\uDDD1 Meri awaaz hatao") {
+            SpeakerLock.clear(c)
+            rebuild()
+        })
+        container.addView(UiKit.text(c, "Ye TV aur doosre logon ki awaaz chhaanne ke liye hai, security nahi. Mic ab bhi sirf button dabane par chalta hai. Lock ON ho to awaaz offline Hindi mic ya Groq se check hoti hai; Google ka online mic is mode mein nahi chalta. Groq ke saath awaaz check karne mein 1-2 second extra lagte hain.", 12f, dim = true))
+
         // ---------- Assistant behaviour ----------
         container.addView(UiKit.section(c, "💬 Assistant"))
         container.addView(UiKit.switchRow(c, "Floating Jarvi character", sp.getBoolean("floating", true)) { on ->

@@ -23,6 +23,12 @@ object VoskModels {
         "https://alphacephei.com/vosk/models/vosk-model-small-en-in-0.4.zip", 37573330L
     )
 
+    /** Awaaz-pehchaan (speaker) model: bhasha nahi, voice print banata hai (~14 MB) */
+    val spk = Spec(
+        "spk", "Awaaz-pehchaan",
+        "https://alphacephei.com/vosk/models/vosk-model-spk-0.4.zip", 14_000_000L
+    )
+
     @Volatile
     var busy = false
         private set
@@ -34,6 +40,7 @@ object VoskModels {
 
     fun isInstalled(ctx: Context, s: Spec): Boolean {
         val d = dir(ctx, s)
+        if (s.key == "spk") return File(d, "mfcc.conf").exists()
         return File(d, "am").isDirectory && File(d, "conf").isDirectory
     }
 
@@ -70,6 +77,23 @@ object VoskModels {
         }
     }
 
+    /** Sirf awaaz-pehchaan model (~14 MB). null = sab theek, warna error message. Background thread se bulao. */
+    fun installSpk(ctx: Context, onProgress: (String) -> Unit): String? {
+        if (busy) return "Download pehle se chal raha hai"
+        busy = true
+        try {
+            if (isInstalled(ctx, spk)) return null
+            if (!NetworkMonitor.isOnline(ctx)) return "Internet nahi hai. Download ke liye WiFi chahiye."
+            val free = StatFs(root(ctx).path).availableBytes
+            if (free < spk.sizeBytes * 3 + 50L * 1024 * 1024) {
+                return "Storage kam hai (" + (free / 1048576) + " MB khali)."
+            }
+            return install(ctx, spk, onProgress)
+        } finally {
+            busy = false
+        }
+    }
+
     private fun install(ctx: Context, s: Spec, onProgress: (String) -> Unit): String? {
         val zip = File(root(ctx), s.key + ".zip")
         val tmp = File(root(ctx), s.key + "_tmp")
@@ -101,7 +125,8 @@ object VoskModels {
             onProgress(s.label + " model khol rahi hun (unzip)...")
             tmp.deleteRecursively()
             unzip(zip, tmp)
-            if (!(File(tmp, "am").isDirectory && File(tmp, "conf").isDirectory)) {
+            val valid = if (s.key == "spk") File(tmp, "mfcc.conf").exists() else (File(tmp, "am").isDirectory && File(tmp, "conf").isDirectory)
+            if (!valid) {
                 return "Model file adhoori ya galat hai, dobara try karo"
             }
             val dest = dir(ctx, s)

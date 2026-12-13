@@ -101,6 +101,20 @@ class VoiceInput(private val ctx: Context, private val cb: Callback) {
 
     fun start() {
         if (listening) return
+        // Sirf meri awaaz ON: awaaz tabhi check ho sakti hai jab asli awaaz haath mein ho (Vosk ya Groq).
+        // Google ka SpeechRecognizer awaaz nahi deta, isliye is mode mein wo use nahi hota.
+        if (SpeakerLock.active(ctx)) {
+            val gk = ProviderRegistry.key(ctx, "groq")
+            val offlineNow0 = Prefs.voiceOffline(ctx) || !NetworkMonitor.isOnline(ctx)
+            if (VoskModels.isInstalled(ctx, VoskModels.hi) && (offlineNow0 || gk.isBlank())) {
+                startVosk()
+            } else if (!offlineNow0 && gk.isNotBlank()) {
+                startGroq(gk)
+            } else {
+                cb.onError("Speaker lock ON hai, par is mic se awaaz check nahi ho sakti. Offline Hindi mic download karo ya Groq key daalo, ya lock band karo \uD83D\uDD12")
+            }
+            return
+        }
         // Internet na ho (ya "Sirf offline voice" on ho) aur offline Hindi+English mic installed ho
         val offlineNow = Prefs.voiceOffline(ctx) || !NetworkMonitor.isOnline(ctx)
         if (offlineNow && VoskModels.isInstalled(ctx, VoskModels.hi)) {

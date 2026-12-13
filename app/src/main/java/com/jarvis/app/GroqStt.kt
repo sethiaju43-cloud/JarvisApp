@@ -1,10 +1,14 @@
 package com.jarvis.app
 
+import android.annotation.SuppressLint
 import android.content.Context
+import android.media.AudioFormat
+import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.os.Handler
 import android.os.Looper
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -19,8 +23,20 @@ class GroqStt(private val ctx: Context, private val key: String, private val cb:
     private var quiet = 0
     private var heard = false
 
+    // Speaker lock ON ho to awaaz PCM mein record hoti hai (voice print ke liye), phir WAV banakar Groq ko jaati hai
+    @Volatile private var pcmRun = false
+    @Volatile private var pcmThread: Thread? = null
+    private val pcmBuf = ByteArrayOutputStream()
+    private var sendFile: File = file
+    private var sendName = "v.m4a"
+    private var sendMime = "audio/mp4"
+
     @Suppress("DEPRECATION")
     fun start() {
+        if (SpeakerLock.active(ctx)) {
+            startPcm()
+            return
+        }
         try {
             val r = MediaRecorder()
             rec = r
@@ -60,6 +76,10 @@ class GroqStt(private val ctx: Context, private val key: String, private val cb:
     }
 
     fun stop() {
+        if (pcmThread != null) {
+            pcmRun = false
+            return
+        }
         if (rec == null) return
         release()
         Thread {
@@ -79,8 +99,113 @@ class GroqStt(private val ctx: Context, private val key: String, private val cb:
 
     fun cancel() {
         dead = true
+        pcmRun = false
         release()
         file.delete()
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun startPcm() {
+        val rate = 16000
+        val min = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+        val ar = try {
+            AudioRecord(
+                MediaRecorder.AudioSource.VOICE_RECOGNITION, rate,
+                AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(min * 2, 8192)
+            )
+        } catch (e: Exception) {
+            null
+        }
+        if (ar == null || ar.state != AudioRecord.STATE_INITIALIZED) {
+            try {
+                ar?.release()
+            } catch (e: Exception) {
+            }
+            cb.onError("Mic shuru nahi hua \uD83D\uDE15")
+            return
+        }
+        pcmRun = true
+        cb.onPartial("Sun rahi hoon\u2026 aaram se boliye")
+        val t = Thread { pcmLoop(ar) }
+        pcmThread = t
+        t.start()
+    }
+
+    private fun pcmLoop(ar: AudioRecord) {
+        val buf = ShortArray(1600)
+        var loud = false
+        var quiet = 0
+        var ticks = 0
+        try {
+            ar.startRecording()
+            while (pcmRun && !dead) {
+                val n = ar.read(buf, 0, buf.size)
+                if (n < 0) break
+                if (n == 0) continue
+                val bb = ByteArray(n * 2)
+                var peak = 0
+                for (i in 0 until n) {
+                    val s = buf[i].toInt()
+                    bb[2 * i] = (s and 0xff).toByte()
+                    bb[2 * i + 1] = ((s shr 8) and 0xff).toByte()
+                    val a = if (s < 0) -s else s
+                    if (a > peak) peak = a
+                }
+                synchronized(pcmBuf) { pcmBuf.write(bb) }
+                ticks++
+                if (peak > 1800) {
+                    loud = true
+                    quiet = 0
+                } else {
+                    quiet++
+                }
+                // pehle jaisa hi: 2.4 sec chup, ya 8 sec kuch nahi suna, ya 30 sec max
+                if ((loud && quiet >= 24) || (!loud && ticks >= 80) || ticks >= 300) break
+            }
+        } catch (e: Exception) {
+        } finally {
+            try {
+                ar.stop()
+            } catch (e: Exception) {
+            }
+            ar.release()
+        }
+        pcmRun = false
+        finishPcm()
+    }
+
+    private fun finishPcm() {
+        val pcm = synchronized(pcmBuf) { pcmBuf.toByteArray() }
+        pcmThread = null
+        if (dead) return
+        if (pcm.size < 12000) {
+            main.post { if (!dead) cb.onError("Kuch sunai nahi diya \uD83E\uDD7A") }
+            return
+        }
+        main.post { if (!dead) cb.onPartial("Awaaz check ho rahi hai\u2026") }
+        val verdict = SpeakerLock.check(ctx, SpeakerLock.vectorOfPcm(ctx, pcm))
+        if (!verdict.ok) {
+            main.post { if (!dead) cb.onError(verdict.msg) }
+            return
+        }
+        var text = ""
+        var err = "Kuch sunai nahi diya \uD83E\uDD7A"
+        val wav = File(ctx.cacheDir, "voice_groq.wav")
+        try {
+            wav.writeBytes(SpeakerLogic.wavBytes(pcm, 16000))
+            sendFile = wav
+            sendName = "v.wav"
+            sendMime = "audio/wav"
+            text = upload()
+        } catch (e: Exception) {
+            err = "Groq se awaaz samajh nahi aayi (internet ya key check karo) \uD83D\uDE15"
+        }
+        wav.delete()
+        main.post {
+            if (!dead) {
+                if (text.isBlank()) cb.onError(err) else cb.onFinal(text)
+            }
+        }
     }
 
     private fun upload(): String {
@@ -101,9 +226,9 @@ class GroqStt(private val ctx: Context, private val key: String, private val cb:
             for ((k, v) in fields) {
                 o.write("--$b\r\nContent-Disposition: form-data; name=\"$k\"\r\n\r\n$v\r\n".toByteArray())
             }
-            o.write(("--$b\r\nContent-Disposition: form-data; name=\"file\"; filename=\"v.m4a\"\r\n" +
-                "Content-Type: audio/mp4\r\n\r\n").toByteArray())
-            file.inputStream().use { it.copyTo(o) }
+            o.write(("--$b\r\nContent-Disposition: form-data; name=\"file\"; filename=\"$sendName\"\r\n" +
+                "Content-Type: $sendMime\r\n\r\n").toByteArray())
+            sendFile.inputStream().use { it.copyTo(o) }
             o.write("\r\n--$b--\r\n".toByteArray())
         }
         try {

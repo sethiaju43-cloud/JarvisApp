@@ -168,7 +168,9 @@ class OfflineVoice(private val ctx: Context, private val cb: VoiceInput.Callback
         try {
             val model = acquireHi(ctx)
             hiHeld = true
-            val r = Recognizer(model, RATE.toFloat())
+            // Speaker lock ON ho to recogniser result mein voice print bhi dega
+            val lockOn = SpeakerLock.active(ctx) && SpeakerLock.model(ctx) != null
+            val r = SpeakerLock.newRecognizer(ctx, model, lockOn)
             r.setWords(true)
             rec = r
 
@@ -219,7 +221,16 @@ class OfflineVoice(private val ctx: Context, private val cb: VoiceInput.Callback
             } catch (e: Exception) {
             }
 
-            var best = parse(if (ended) r.result else r.finalResult)
+            val finalJson = if (ended) r.result else r.finalResult
+            var best = parse(finalJson)
+            // Sirf meri awaaz: awaaz tumhari na ho to yahin ruk jao
+            if (lockOn && best.text.isNotBlank()) {
+                val verdict = SpeakerLock.check(ctx, SpeakerLock.vectorOf(finalJson))
+                if (!verdict.ok) {
+                    fail(verdict.msg)
+                    return
+                }
+            }
             val pcmBytes = pcm.toByteArray()
 
             // Bharosa kam ho to wahi awaaz English model se bhi parakho
