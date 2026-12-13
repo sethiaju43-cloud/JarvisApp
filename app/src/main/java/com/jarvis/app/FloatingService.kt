@@ -167,6 +167,8 @@ class FloatingService : Service() {
 
                         override fun onDone(utteranceId: String?) {
                             bargeIn.stop()
+                            // Lambi kahani tukdon mein bolti hai: beech ka tukda khatam hone par mic na kholo
+                            if (TtsChunker.isMid(utteranceId)) return
                             handler.post {
                                 calm()
                                 maybeAutoListen()
@@ -175,6 +177,7 @@ class FloatingService : Service() {
 
                         override fun onError(utteranceId: String?) {
                             bargeIn.stop()
+                            if (TtsChunker.isMid(utteranceId)) return
                             handler.post {
                                 wantListenAfter = false
                                 calm()
@@ -378,7 +381,7 @@ class FloatingService : Service() {
     private fun speakable(s0: String): String {
         var t = Honesty.spokenText(s0)
         if (t.isEmpty()) t = "Ji"
-        return t.take(3500)
+        return t.take(TtsChunker.MAX_TOTAL)
     }
 
     /** Bubble mein dikhao aur bolkar bhi sunao */
@@ -395,7 +398,13 @@ class FloatingService : Service() {
                     Toast.LENGTH_LONG
                 ).show()
             }
-            t.speak(speakable(spoken ?: text), TextToSpeech.QUEUE_FLUSH, null, "jarvi")
+            // Lambi kahani poori bolne ke liye tukdon mein (pehle 3500 akshar par kat jati thi)
+            val parts = TtsChunker.split(speakable(spoken ?: text))
+            for (i in parts.indices) {
+                val id = if (i == parts.size - 1) "jarvi" else "jarvi_c" + i
+                val mode = if (i == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
+                t.speak(parts[i], mode, null, id)
+            }
         } else {
             pet?.talk(2500)
         }

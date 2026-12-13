@@ -202,6 +202,8 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
                     override fun onDone(utteranceId: String?) {
                         bargeIn.stop()
+                        // Lambi kahani tukdon mein bolti hai: beech ka tukda khatam hone par mic na kholo
+                        if (TtsChunker.isMid(utteranceId)) return
                         runOnUiThread {
                             b.btnStopSpeak.visibility = View.GONE
                             afterSpeech()
@@ -211,11 +213,13 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                     @Deprecated("Deprecated in Java")
                     override fun onError(utteranceId: String?) {
                         bargeIn.stop()
+                        if (TtsChunker.isMid(utteranceId)) return
                         runOnUiThread { b.btnStopSpeak.visibility = View.GONE }
                     }
 
                     override fun onStop(utteranceId: String?, interrupted: Boolean) {
                         bargeIn.stop()
+                        if (TtsChunker.isMid(utteranceId)) return
                         runOnUiThread { b.btnStopSpeak.visibility = View.GONE }
                     }
                 })
@@ -690,7 +694,17 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             voiceWarned = true
             Toast.makeText(this, "English awaaz nahi mili. Phone Settings mein Text-to-speech se download kar lo", Toast.LENGTH_LONG).show()
         }
-        val rc = t.speak(s.take(3500), TextToSpeech.QUEUE_FLUSH, null, "jarvis")
+        // Pehle yahan 3500 akshar par kaat diya jata tha, isliye lambi kahani beech mein ruk jati thi.
+        // Ab poora text vakya-vakya tukdon mein queue hota hai; sirf aakhri tukde ("jarvis") ke baad mic khulta hai.
+        val parts = TtsChunker.split(s.take(TtsChunker.MAX_TOTAL))
+        if (parts.isEmpty()) return false
+        var rc = TextToSpeech.ERROR
+        for (i in parts.indices) {
+            val id = if (i == parts.size - 1) "jarvis" else "jarvis_c" + i
+            val mode = if (i == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
+            val r = t.speak(parts[i], mode, null, id)
+            if (i == 0) rc = r
+        }
         return rc == TextToSpeech.SUCCESS
     }
 

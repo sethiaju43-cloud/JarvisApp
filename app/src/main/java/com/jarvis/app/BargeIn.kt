@@ -85,9 +85,7 @@ class BargeIn(private val onVoice: () -> Unit) {
             }
             rec.startRecording()
             val buf = ShortArray(frame)
-            var calib = 0.0
-            var calibN = 0
-            var loud = 0
+            val det = BargeDetector()
             val begin = System.currentTimeMillis()
             while (running) {
                 // Atke hue loop se mic hamesha na khula rahe: 60 second ki had
@@ -98,17 +96,8 @@ class BargeIn(private val onVoice: () -> Unit) {
                 var sum = 0.0
                 for (i in 0 until n) sum += buf[i].toDouble() * buf[i].toDouble()
                 val rms = sqrt(sum / n)
-                // Shuru ke 600 ms: Jarvi ki apni awaaz ka (echo) level naapo
-                if (calibN < 30) {
-                    calib += rms
-                    calibN++
-                    continue
-                }
-                val base = calib / calibN
-                val threshold = maxOf(base * 2.2, 1500.0)
-                if (rms > threshold) loud++ else loud = maxOf(0, loud - 1)
-                // 10 frame (~200 ms) lagaataar tez awaaz = user bol raha hai
-                if (loud >= 10) {
+                // Jarvi ki apni awaaz ka sabse tez level yaad rakhkar faisla (lambi kahani mein khud ko na toke)
+                if (det.feed(rms)) {
                     triggered = true
                     break
                 }
