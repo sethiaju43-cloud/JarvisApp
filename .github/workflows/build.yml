@@ -37,7 +37,7 @@ jobs:
       - name: Unit tests
         id: tests
         continue-on-error: true
-        run: gradle testDebugUnitTest
+        run: bash .github/gradle-retry.sh testDebugUnitTest
 
       - name: Test report upload
         if: always()
@@ -48,7 +48,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Build debug APK
-        run: gradle assembleDebug
+        run: bash .github/gradle-retry.sh assembleDebug
 
       - name: APK key check
         run: |
