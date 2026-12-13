@@ -253,7 +253,8 @@ object TaskLogic {
     fun isFailure(text: String): Boolean {
         val l = firstLine(text)
         return l.contains("😕") || l.contains("Screen badal gayi") || l.contains("Accessibility band") ||
-            l.contains("private app hai") || l.contains("not supported") || l.contains("Unknown action")
+            l.contains("private app hai") || l.contains("not supported") || l.contains("Unknown action") ||
+            l.contains("pakka nahi") || l.contains("nahi paya")
     }
 
     fun describe(m: Macro): String {

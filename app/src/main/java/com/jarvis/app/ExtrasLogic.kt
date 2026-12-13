@@ -153,7 +153,8 @@ object ReplyGuard {
     private val STAGE = Regex("\\*\\([^)\\n]*\\)\\*")
     private val DONE_WORDS = listOf(
         "ho gaya", "ho gayi", "kar di", "kar diya", "kar dia", "band kar", "on kar", "off kar", "chalu kar",
-        "set kar", "badha di", "badh gaya", "daba diya", "dabaa diya", "dabadiya"
+        "set kar", "badha di", "badh gaya", "daba diya", "dabaa diya", "dabadiya",
+        "khul gaya", "khul gayi", "khol diya", "khol di", "bhej diya", "bhej di", "laga diya", "laga di", "chala diya", "chala di"
     )
     private val DENY = listOf("nahi", "nahin", "koshish", "sorry", "maaf", "nahi kar", "kar paya", "kar payi", "ho paya", "ho payi")
     private val CMD_WORDS = setOf(

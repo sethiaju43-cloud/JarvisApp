@@ -74,6 +74,10 @@ class ToolAgent(
     /** Koi step fail hua (😕 jaisa)? To is kaam ko seekhna nahi chahiye */
     var hadFailure = false
 
+    // Aakhri dikhne wale tool ka natija: model ke final jawab ko sach se milane ke liye (TruthGuard)
+    private var lastLine: String? = null
+    private var lastFailed = false
+
     private fun note(s: String) {
         trace.add(s.replace("\n", " ").take(180))
         if (trace.size > 60) trace.removeAt(0)
@@ -116,14 +120,20 @@ class ToolAgent(
             } catch (e: ToolAdapterException) {
                 note("MODEL FAIL: " + (e.message ?: ""))
                 return if (steps.isEmpty() && executed == 0) AgentResult.Failed(e.message ?: "model fail")
-                else AgentResult.Done(steps.lastOrNull() ?: "Kaam ho gaya", steps)
+                else AgentResult.Done(
+                    if (lastFailed) "Beech mein dikkat aayi \uD83D\uDE15 " + (lastLine ?: "") else (steps.lastOrNull() ?: "Kaam ho gaya"),
+                    steps
+                )
             }
             if (m.calls.isEmpty()) {
                 if (m.text.isBlank()) {
                     return if (executed == 0) AgentResult.Failed("khali jawab")
-                    else AgentResult.Done(steps.lastOrNull() ?: "Ho gaya ✅", steps)
+                    else AgentResult.Done(
+                        if (lastFailed) "Pakka nahi ho paya \uD83D\uDE15 " + (lastLine ?: "") else (steps.lastOrNull() ?: "Ho gaya \u2705"),
+                        steps
+                    )
                 }
-                return AgentResult.Done(m.text, steps)
+                return AgentResult.Done(TruthGuard.fix(m.text, lastLine, lastFailed), steps)
             }
             turns.add(m)
             for (c in m.calls) note("model -> " + c.name + " " + c.args.toString())
@@ -177,7 +187,12 @@ class ToolAgent(
                 }
                 executed++
                 executedCalls.add(toRun)
-                if (TaskLogic.isFailure(out.text)) hadFailure = true
+                val failed = TaskLogic.isFailure(out.text)
+                if (failed) hadFailure = true
+                if (!out.silent) {
+                    lastLine = firstLine(out.text)
+                    lastFailed = failed
+                }
                 val text = if (out.text.length <= resultLimit) out.text else out.text.take(resultLimit) + "..."
                 for (r in out.reveal) offered.add(r)
                 if (!out.silent) steps.add(firstLine(out.text))
@@ -192,7 +207,7 @@ class ToolAgent(
             try {
                 val last = llm.next(turns, emptyList())
                 note("finalize")
-                if (last.text.isNotBlank()) return AgentResult.Done(last.text, steps)
+                if (last.text.isNotBlank()) return AgentResult.Done(TruthGuard.fix(last.text, lastLine, lastFailed), steps)
             } catch (e: ToolAdapterException) {
                 note("FINALIZE FAIL: " + (e.message ?: ""))
             }
