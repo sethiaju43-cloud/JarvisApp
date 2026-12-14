@@ -291,5 +291,15 @@
         <receiver
             android:name=".RoutineReceiver"
             android:exported="false" />
+    
+        <!-- Call protection: anjaan/spam call rokna (Jarvi ko "caller ID & spam app" banane par chalta hai) -->
+        <service
+            android:name=".JarviCallScreen"
+            android:exported="true"
+            android:permission="android.permission.BIND_SCREENING_SERVICE">
+            <intent-filter>
+                <action android:name="android.telecom.CallScreeningService" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>

@@ -209,6 +209,74 @@ class SettingsActivity : ScreenActivity() {
         })
         container.addView(UiKit.text(c, "Ye TV aur doosre logon ki awaaz chhaanne ke liye hai, security nahi. Mic ab bhi sirf button dabane par chalta hai. Lock ON ho to awaaz offline Hindi mic ya Groq se check hoti hai; Google ka online mic is mode mein nahi chalta. Groq ke saath awaaz check karne mein 1-2 second extra lagte hain.", 12f, dim = true))
 
+        // ---------- Call protection (spam / anjaan calls) ----------
+        fun callRoleHeld(): Boolean {
+            if (android.os.Build.VERSION.SDK_INT < 29) return false
+            return try {
+                getSystemService(android.app.role.RoleManager::class.java).isRoleHeld(android.app.role.RoleManager.ROLE_CALL_SCREENING)
+            } catch (e: Exception) {
+                false
+            }
+        }
+        container.addView(UiKit.section(c, "\uD83D\uDCDE Call protection (spam / anjaan calls)"))
+        container.addView(
+            UiKit.text(
+                c,
+                "Jarvi caller-ID app: " + (if (callRoleHeld()) "\u2705" else "\u274c (neeche wala button dabao)") +
+                    "  |  protection: " + (if (Prefs.bool(c, "call_screen_on", false)) "ON" else "band"),
+                12f, dim = true
+            )
+        )
+        container.addView(UiKit.button(c, "\uD83D\uDCDE Jarvi ko caller-ID / spam app banao (ek baar)") {
+            if (android.os.Build.VERSION.SDK_INT < 29) {
+                UiKit.toast(c, "Ye Android 10 ya naye phone par chalta hai")
+            } else {
+                try {
+                    val rm = getSystemService(android.app.role.RoleManager::class.java)
+                    if (rm.isRoleHeld(android.app.role.RoleManager.ROLE_CALL_SCREENING)) {
+                        UiKit.toast(c, "Jarvi pehle se caller-ID app hai \u2705")
+                    } else if (rm.isRoleAvailable(android.app.role.RoleManager.ROLE_CALL_SCREENING)) {
+                        startActivityForResult(rm.createRequestRoleIntent(android.app.role.RoleManager.ROLE_CALL_SCREENING), 4711)
+                    } else {
+                        UiKit.toast(c, "Is phone par ye option nahi mila")
+                    }
+                } catch (e: Exception) {
+                    UiKit.toast(c, "Phone Settings > Apps > Default apps > Caller ID & spam mein Jarvi chuno")
+                }
+            }
+        })
+        container.addView(UiKit.switchRow(c, "Call protection ON", Prefs.bool(c, "call_screen_on", false)) { on ->
+            Prefs.setBool(c, "call_screen_on", on)
+            if (on && !callRoleHeld()) UiKit.toast(c, "Pehle upar wala button dabake Jarvi ko caller-ID app banao")
+        })
+        container.addView(UiKit.text(c, "In se shuru hone wale number block (comma se). 140 = telemarketer/promotional calls. Chhote (3 ank se kam) prefix ignore hote hain.", 12f, dim = true))
+        val callPre = UiKit.input(c, "140, 1800", Prefs.str(c, "call_block_prefixes", "140"))
+        callPre.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c2: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c2: Int) {
+                Prefs.setStr(c, "call_block_prefixes", s?.toString() ?: "")
+            }
+            override fun afterTextChanged(s: android.text.Editable?) {}
+        })
+        container.addView(callPre)
+        container.addView(UiKit.text(c, "Ye khaas number block (comma se, +91 ke saath ya bina):", 12f, dim = true))
+        val callNums = UiKit.input(c, "9876543210, +911234567890", Prefs.str(c, "call_block_numbers", ""))
+        callNums.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c2: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c2: Int) {
+                Prefs.setStr(c, "call_block_numbers", s?.toString() ?: "")
+            }
+            override fun afterTextChanged(s: android.text.Editable?) {}
+        })
+        container.addView(callNums)
+        container.addView(UiKit.switchRow(c, "Raat 10 baje se subah 7 tak anjaan calls chup karo", Prefs.bool(c, "call_silence_night", false)) {
+            Prefs.setBool(c, "call_silence_night", it)
+        })
+        container.addView(UiKit.switchRow(c, "Block / chup hone par notification dikhao", Prefs.bool(c, "call_notify", true)) {
+            Prefs.setBool(c, "call_notify", it)
+        })
+        container.addView(UiKit.text(c, "Contacts mein jo number hai woh hamesha aayega (Contacts permission ON honi chahiye, warna raat wala niyam nahi chalta). Chhupa hua number raat ko chup hoga. Block hui call phone ke call log mein dikhegi.", 12f, dim = true))
+
         // ---------- Assistant behaviour ----------
         container.addView(UiKit.section(c, "💬 Assistant"))
         container.addView(UiKit.switchRow(c, "Floating Jarvi character", sp.getBoolean("floating", true)) { on ->
