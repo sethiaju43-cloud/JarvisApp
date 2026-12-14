@@ -12,7 +12,7 @@ object ContactSearch {
     private val nameFirst = Regex("^(?:.*(?:ओपन करो|खोलो|kholo|open karo|में|mein) )?(?:(?:और|aur) )?(?:(?:इसमें|उसमें) )?(.+?) (?:को )?(?:सर्च|search) ?(?:करके|कर के|करो|करें|karke|karo)", RegexOption.IGNORE_CASE)
     private val nameLast = Regex("(?:सर्च करो|सर्च करें|search karo) (.+)", RegexOption.IGNORE_CASE)
     // "<naam> \u0915\u093e \u091a\u0948\u091f \u0916\u094b\u0932\u094b" (STT kabhi "\u091a\u0948\u091f" ko "\u091a\u093e\u0930\u094d\u091f" sunta hai)
-    private val nameChat = Regex("^(?:.*?(?:ओपन करो|खोलो|kholo|open karo) )?(?:(?:और|aur|फिर|phir) )?(.+?) (?:का|की|ke|ka|ki) (?:चैट|चार्ट|चैटिंग|chat|chatting|प्रोफाइल|प्रोफ़ाइल|profile|डीपी)(?: बॉक्स| box| रूम| room)?", RegexOption.IGNORE_CASE)
+    private val nameChat = Regex("^(?:.*?(?:ओपन करो|खोलो|kholo|open karo) )?(?:(?:और|aur|फिर|phir) )?(.+?) (?:(?:का|की|ke|ka|ki) )?(?:चैट|चार्ट|चैटिंग|chat|chatting|प्रोफाइल|प्रोफ़ाइल|profile|डीपी)(?: बॉक्स| box| रूम| room)?", RegexOption.IGNORE_CASE)
     // "...search karo aur uska chat kholo": naam sirf "aur" se pehle tak
     private val connector = Regex("(?:^|\\s+)(?:और|aur|फिर|phir|then|and|उसका|उसकी|उसके|uska|uski|uske|(?:का|की|के|ka|ki|ke) (?:चैट|चार्ट|चैटिंग|chat|chatting|प्रोफाइल|प्रोफ़ाइल|profile|डीपी)|ओपन करो|खोलो|kholo|open karo)(?:\\s.*)?$", RegexOption.IGNORE_CASE)
     private fun cutAtConnector(s: String): String = s.replace(connector, "").trim()
@@ -99,7 +99,9 @@ object ContactSearch {
         }
         val svc = JarvisAccessibilityService.instance ?: return null
         if (!whatsapp.containsMatchIn(said) && svc.currentPackage() != PKG) return null
-        val spoken = english(rawName.replace(whatsapp, "").trim())
+        val cleaned = WhatsAppLogic.cleanName(rawName.replace(whatsapp, ""))
+        if (cleaned.isBlank()) return null
+        val spoken = english(cleaned)
         wantProfile = WhatsAppLogic.isProfileWord(said)
         val words = spoken.split(" ").filter { it.isNotBlank() }
         // Search box mein pehla shabd hi likhte hain (zyada natije), phir poore naam se chhaantte hain

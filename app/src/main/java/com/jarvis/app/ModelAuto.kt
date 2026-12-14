@@ -21,8 +21,10 @@ object ModelAuto {
         "voxtral", "codestral", "devstral"
     )
 
-    // Bahut chhote models (3B se kam) aksar galat kaam karte hain aur "kar diya" jhooth bol dete hain
-    private val tinyRegex = Regex("(^|[-_/:])(0\\.[0-9]+|[1-3](\\.[0-9]+)?)b([^a-z0-9]|$)")
+    // Chhote models (8B tak) Hindi mein aur phone ke tool chalane mein aksar galat kaam karte hain aur "kar diya" jhooth bol dete hain.
+    // (Jaise Groq ka allam-2-7b: bade models ka quota khatam hone par yahi chal jata tha.)
+    // Kam se kam 2 bade models mil rahe hon tabhi chhote hatate hain; warna jo hain wahi chalte hain.
+    private val tinyRegex = Regex("(^|[-_/:])(0\\.[0-9]+|[1-8](\\.[0-9]+)?)b([^a-z0-9]|$)")
 
     fun isTiny(name: String): Boolean = tinyRegex.containsMatchIn(name.lowercase())
 

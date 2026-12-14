@@ -188,4 +188,14 @@ object WhatsAppLogic {
     private val PROFILE_WORDS = setOf("profile", "profil", "dp", "प्रोफाइल", "प्रोफ़ाइल", "डीपी")
 
     fun isProfileWord(said: String): Boolean = wordsOf(said).any { PROFILE_WORDS.contains(it) }
+
+    private val NAME_STOP = setOf(
+        "ओपन", "खोलो", "खोल", "करो", "कर", "दो", "निकालो", "निकाल", "दिखाओ", "दिखा", "और", "फिर", "ठीक", "है", "प्लीज", "का", "की", "के", "को",
+        "open", "opan", "kholo", "khol", "karo", "kar", "do", "nikalo", "nikal", "dikhao", "dikha", "aur", "phir", "theek", "hai", "please", "ka", "ki", "ke", "ko"
+    )
+
+    /** "ओपन करो" jaise command ke shabd naam mein na rahein. Kuch bacha nahi to khali string. */
+    fun cleanName(raw: String): String {
+        return raw.trim().split(" ").filter { it.isNotBlank() && !NAME_STOP.contains(it.lowercase()) }.joinToString(" ")
+    }
 }
