@@ -154,4 +154,38 @@ object WhatsAppLogic {
         if (h.contains("search") || h.contains("सर्च") || h.contains("खोज")) return false
         return h.contains("message") || h.contains("मैसेज") || h.contains("संदेश")
     }
+
+    /** Profile photo wali row ("MITALI SETHI picture"): ye alag insaan nahi, usi ki photo hai */
+    fun isAvatarRow(label: String?): Boolean {
+        if (label == null) return false
+        val l = label.lowercase().trim()
+        return l.endsWith(" picture") || l.endsWith(" photo") || l.contains("profile photo") || l.contains("profile picture")
+    }
+
+    private val CANCEL_WORDS = setOf("cancel", "chhodo", "chod", "rehne", "रहने", "छोड़ो", "छोड़")
+
+    /**
+     * User poochhe gaye sawaal ko mana kar raha hai? Sirf chhota jawab jo "nahi" jaise shabd se shuru ho.
+     * "काम नहीं हुआ" (shikayat) mana karna nahi hai.
+     */
+    fun isCancel(said: String): Boolean {
+        val w = wordsOf(said)
+        if (w.isEmpty() || w.size > 3) return false
+        return STRONG_NO.contains(w[0]) || CANCEL_WORDS.contains(w[0])
+    }
+
+    private val OPEN_WORDS = setOf(
+        "kholo", "khol", "khola", "khulao", "open", "opan", "chalo",
+        "ओपन", "खोलो", "खोल", "खोलिए", "खोलें", "चलो"
+    )
+
+    /** "chat open karo" jaisa chhota hukm (naam ke bina) */
+    fun isOpenWord(said: String): Boolean {
+        val w = wordsOf(said)
+        return w.isNotEmpty() && w.size <= 8 && w.any { OPEN_WORDS.contains(it) }
+    }
+
+    private val PROFILE_WORDS = setOf("profile", "profil", "dp", "प्रोफाइल", "प्रोफ़ाइल", "डीपी")
+
+    fun isProfileWord(said: String): Boolean = wordsOf(said).any { PROFILE_WORDS.contains(it) }
 }

@@ -121,7 +121,7 @@ class ToolAgent(
                 note("MODEL FAIL: " + (e.message ?: ""))
                 return if (steps.isEmpty() && executed == 0) AgentResult.Failed(e.message ?: "model fail")
                 else AgentResult.Done(
-                    if (lastFailed) "Beech mein dikkat aayi \uD83D\uDE15 " + (lastLine ?: "") else (steps.lastOrNull() ?: "Kaam ho gaya"),
+                    if (lastFailed) "Beech mein dikkat aayi \uD83D\uDE15 " + (lastLine ?: "") else (steps.lastOrNull() ?: "Tool chale par natija pakka nahi \uD83D\uDC40"),
                     steps
                 )
             }
@@ -129,7 +129,7 @@ class ToolAgent(
                 if (m.text.isBlank()) {
                     return if (executed == 0) AgentResult.Failed("khali jawab")
                     else AgentResult.Done(
-                        if (lastFailed) "Pakka nahi ho paya \uD83D\uDE15 " + (lastLine ?: "") else (steps.lastOrNull() ?: "Ho gaya \u2705"),
+                        if (lastFailed) "Pakka nahi ho paya \uD83D\uDE15 " + (lastLine ?: "") else (steps.lastOrNull() ?: "Tool chale par natija pakka nahi \uD83D\uDC40"),
                         steps
                     )
                 }

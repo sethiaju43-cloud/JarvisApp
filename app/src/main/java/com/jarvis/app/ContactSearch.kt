@@ -12,9 +12,9 @@ object ContactSearch {
     private val nameFirst = Regex("^(?:.*(?:ओपन करो|खोलो|kholo|open karo|में|mein) )?(?:(?:और|aur) )?(?:(?:इसमें|उसमें) )?(.+?) (?:को )?(?:सर्च|search) ?(?:करके|कर के|करो|करें|karke|karo)", RegexOption.IGNORE_CASE)
     private val nameLast = Regex("(?:सर्च करो|सर्च करें|search karo) (.+)", RegexOption.IGNORE_CASE)
     // "<naam> \u0915\u093e \u091a\u0948\u091f \u0916\u094b\u0932\u094b" (STT kabhi "\u091a\u0948\u091f" ko "\u091a\u093e\u0930\u094d\u091f" sunta hai)
-    private val nameChat = Regex("^(?:.*?(?:ओपन करो|खोलो|kholo|open karo) )?(?:(?:और|aur|फिर|phir) )?(.+?) (?:का|की|ke|ka|ki) (?:चैट|चार्ट|चैटिंग|chat|chatting)(?: बॉक्स| box| रूम| room)?", RegexOption.IGNORE_CASE)
+    private val nameChat = Regex("^(?:.*?(?:ओपन करो|खोलो|kholo|open karo) )?(?:(?:और|aur|फिर|phir) )?(.+?) (?:का|की|ke|ka|ki) (?:चैट|चार्ट|चैटिंग|chat|chatting|प्रोफाइल|प्रोफ़ाइल|profile|डीपी)(?: बॉक्स| box| रूम| room)?", RegexOption.IGNORE_CASE)
     // "...search karo aur uska chat kholo": naam sirf "aur" se pehle tak
-    private val connector = Regex("(?:^|\\s+)(?:और|aur|फिर|phir|then|and|उसका|उसकी|उसके|uska|uski|uske|(?:का|की|के|ka|ki|ke) (?:चैट|चार्ट|चैटिंग|chat|chatting)|ओपन करो|खोलो|kholo|open karo)(?:\\s.*)?$", RegexOption.IGNORE_CASE)
+    private val connector = Regex("(?:^|\\s+)(?:और|aur|फिर|phir|then|and|उसका|उसकी|उसके|uska|uski|uske|(?:का|की|के|ka|ki|ke) (?:चैट|चार्ट|चैटिंग|chat|chatting|प्रोफाइल|प्रोफ़ाइल|profile|डीपी)|ओपन करो|खोलो|kholo|open karo)(?:\\s.*)?$", RegexOption.IGNORE_CASE)
     private fun cutAtConnector(s: String): String = s.replace(connector, "").trim()
     private val whatsapp = Regex("(?:whatsapp|व्हाट्सएप|व्हाट्सऐप|वाट्सएप)", RegexOption.IGNORE_CASE)
 
@@ -39,8 +39,13 @@ object ContactSearch {
     private var pending: List<String> = emptyList()
     private var pendingAt = 0L
 
+    /** User ne "profile" bola: chat khulti hai, profile ke liye upar naam par tap karna padta hai (ye sach batate hain) */
+    private var wantProfile = false
+
     private fun openRow(svc: JarvisAccessibilityService, name: String): String {
         pending = emptyList()
+        val profileNote = wantProfile
+        wantProfile = false
         if (!svc.clickWhatsAppResult(name)) {
             return "\"$name\" mila par khul nahi paya, ek baar tap kar do 👆"
         }
@@ -56,7 +61,7 @@ object ContactSearch {
             i++
         }
         return if (open) {
-            "$name ki chat khul gayi 💬"
+            "$name ki chat khul gayi 💬" + (if (profileNote) "\nProfile dekhne ke liye chat mein upar naam par tap karo 👆" else "")
         } else {
             "$name par tap kiya, par chat khuli pakka nahi dikhi, ek baar dekh lo 👀"
         }
@@ -70,12 +75,18 @@ object ContactSearch {
             val s0 = JarvisAccessibilityService.instance
             if (s0 != null && s0.currentPackage() == PKG) {
                 val sayEn = english(said)
-                if (WhatsAppLogic.isNo(said) || WhatsAppLogic.isNo(sayEn)) {
+                if (WhatsAppLogic.isCancel(said) || WhatsAppLogic.isCancel(sayEn)) {
                     pending = emptyList()
+                    wantProfile = false
                     return "Theek hai, kuch nahi kholi. Naam dubara bolo 🙂"
                 }
-                val yes = WhatsAppLogic.isYes(said) || WhatsAppLogic.isYes(sayEn)
+                val yes = WhatsAppLogic.isYes(said) || WhatsAppLogic.isYes(sayEn) ||
+                    (pend.size == 1 && (WhatsAppLogic.isOpenWord(said) || WhatsAppLogic.isOpenWord(sayEn)))
                 val choice = if (pend.size == 1 && yes) pend[0] else WhatsAppLogic.chooseFrom(pend, sayEn)
+                // Kai naam the aur user ne naam nahi bataya (sirf "chat kholo"): LLM ko mat jaane do, phir poochho
+                if (choice == null && pend.size > 1 && (WhatsAppLogic.isOpenWord(said) || WhatsAppLogic.isOpenWord(sayEn))) {
+                    return WhatsAppLogic.chooseMessage(pend, "")
+                }
                 if (choice != null) return openRow(s0, choice)
             }
         }
@@ -89,6 +100,7 @@ object ContactSearch {
         val svc = JarvisAccessibilityService.instance ?: return null
         if (!whatsapp.containsMatchIn(said) && svc.currentPackage() != PKG) return null
         val spoken = english(rawName.replace(whatsapp, "").trim())
+        wantProfile = WhatsAppLogic.isProfileWord(said)
         val words = spoken.split(" ").filter { it.isNotBlank() }
         // Search box mein pehla shabd hi likhte hain (zyada natije), phir poore naam se chhaantte hain
         val name = words.firstOrNull() ?: return null

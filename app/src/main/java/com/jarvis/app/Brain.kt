@@ -797,7 +797,13 @@ object Brain {
             val tres = ToolBrain.run(context, mergeSame(base), ToolBrain.system(context, timeLine, memLine), { stopFlag }, userText)
             if (tres is AgentResult.Done) {
                 val tt = tres.text.replace(moreRegex, "").trim()
-                val shown = if (tt.isBlank()) "Ho gaya ✅" else tt
+                // Model ne tool ki jagah purani "OPEN: app" / "ACTION: ..." line likh di: use chalao, chat mein kachchi line mat dikhao
+                if (tt.startsWith("OPEN:") || tt.startsWith("ACTION:")) {
+                    val ran = CommandHandler.interpret(context, tt)
+                    noteLocal(context, userText, ran)
+                    return ran
+                }
+                val shown = if (tt.isBlank()) "Jawab khali aaya, pakka nahi ki kaam hua \uD83D\uDC40 Screen ek baar dekh lo." else tt
                 noteLocal(context, userText, shown)
                 return shown
             } else if (tres is AgentResult.NeedConfirm) {
