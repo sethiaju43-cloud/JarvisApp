@@ -428,7 +428,19 @@ object CommandHandler {
             ) {
                 return takePhoto(context, svc, false)
             }
-            if (svc.clickBest(name)) return "'" + name + "' dabaa diya! 👆"
+            val fp0 = svc.screenFingerprint()
+            if (svc.clickBest(name)) {
+                // Dabane ke baad dekho ki screen sach mein badli ya nahi (zyada se zyada ~1.2 sec)
+                var fp1 = fp0
+                var t = 0
+                while (t < 8) {
+                    Thread.sleep(150)
+                    fp1 = svc.screenFingerprint()
+                    if (fp1 != fp0 && fp1 != 0) break
+                    t++
+                }
+                return TapCheck.withVerdict("'" + name + "' dabaa diya! \uD83D\uDC46", TapCheck.changed(fp0, fp1))
+            }
             // Text se nahi mila (icon ya game ka button): screenshot dekh kar dhundo
             return Brain.visionTap(context, name)
         }

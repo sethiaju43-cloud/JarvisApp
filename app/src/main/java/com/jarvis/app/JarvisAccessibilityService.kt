@@ -258,6 +258,31 @@ class JarvisAccessibilityService : AccessibilityService() {
         return out
     }
 
+    /**
+     * Screen ki pehchaan (hash): dikhne wale text/naam + checked/selected/focused ki haalat. Tap se pehle aur baad milane ke liye.
+     * 0 = pata nahi (accessibility ya private app). Text sirf phone par hash hota hai, kahin bheja nahi jata.
+     */
+    fun screenFingerprint(): Int {
+        try {
+            if (isPrivateApp()) return 0
+            val root = activeRoot() ?: return 0
+            val all = ArrayList<AccessibilityNodeInfo>()
+            collectNodes(root, all, 0)
+            var h = (root.packageName?.toString() ?: "").hashCode()
+            for (n in all) {
+                if (!n.isVisibleToUser) continue
+                val label = labelOf(n)
+                val state = (if (n.isChecked) 1 else 0) + (if (n.isSelected) 2 else 0) + (if (n.isFocused) 4 else 0)
+                if (label.isEmpty() && state == 0) continue
+                h = 31 * h + label.hashCode()
+                h = 31 * h + state
+            }
+            return if (h == 0) 1 else h
+        } catch (e: Exception) {
+            return 0
+        }
+    }
+
     /** WhatsApp mein ab kisi chat ka message box dikh raha hai? (search screen ka box "Search" hota hai, chat ka "Message") */
     fun whatsAppChatOpen(): Boolean {
         try {

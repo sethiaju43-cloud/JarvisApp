@@ -105,9 +105,10 @@ object ScreenTools {
         val now = ScreenLogic.sameElement(old, collect(svc!!))
             ?: return ToolOutput("Screen badal gayi hai, '" + old.label + "' ab wahan nahi dikh raha. Dobara read_screen_elements chalao.")
         if (ToolPolicy.isSendLabel(now.label)) return sendConfirm(now.label)
+        val fp0 = svc.screenFingerprint()
         svc.tapAt(now.cx.toFloat(), now.cy.toFloat())
         nap(1200)
-        return ToolOutput("Tap kar diya #" + id + ": " + now.label)
+        return ToolOutput(TapCheck.withVerdict("Tap kar diya #" + id + ": " + now.label, TapCheck.changed(fp0, svc.screenFingerprint())))
     }
 
     fun tapCoordinates(ctx: Context, x: Int, y: Int): ToolOutput {
@@ -115,9 +116,10 @@ object ScreenTools {
         blocked(ctx, svc)?.let { return it }
         val under = ScreenLogic.hit(collect(svc!!), x, y)
         if (under != null && ToolPolicy.isSendLabel(under.label)) return sendConfirm(under.label)
+        val fp0 = svc.screenFingerprint()
         svc.tapAt(x.toFloat(), y.toFloat())
         nap(1200)
-        return ToolOutput("Tap kar diya (" + x + "," + y + ")")
+        return ToolOutput(TapCheck.withVerdict("Tap kar diya (" + x + "," + y + ")", TapCheck.changed(fp0, svc.screenFingerprint())))
     }
 
     private fun swipeNow(ctx: Context, svc: JarvisAccessibilityService, dir: String) {
