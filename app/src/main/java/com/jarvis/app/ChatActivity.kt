@@ -201,6 +201,7 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                     }
 
                     override fun onDone(utteranceId: String?) {
+                        if (!TtsChunker.isMid(utteranceId)) AvatarSpeech.stop()
                         bargeIn.stop()
                         // Lambi kahani tukdon mein bolti hai: beech ka tukda khatam hone par mic na kholo
                         if (TtsChunker.isMid(utteranceId)) return
@@ -702,6 +703,7 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         for (i in parts.indices) {
             val id = if (i == parts.size - 1) "jarvis" else "jarvis_c" + i
             val mode = if (i == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
+            AvatarSpeech.start(parts[i])
             val r = t.speak(parts[i], mode, null, id)
             if (i == 0) rc = r
         }

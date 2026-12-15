@@ -166,6 +166,7 @@ class FloatingService : Service() {
                         }
 
                         override fun onDone(utteranceId: String?) {
+                            if (!TtsChunker.isMid(utteranceId)) AvatarSpeech.stop()
                             bargeIn.stop()
                             // Lambi kahani tukdon mein bolti hai: beech ka tukda khatam hone par mic na kholo
                             if (TtsChunker.isMid(utteranceId)) return
@@ -403,6 +404,7 @@ class FloatingService : Service() {
             for (i in parts.indices) {
                 val id = if (i == parts.size - 1) "jarvi" else "jarvi_c" + i
                 val mode = if (i == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
+                AvatarSpeech.start(parts[i])
                 t.speak(parts[i], mode, null, id)
             }
         } else {
