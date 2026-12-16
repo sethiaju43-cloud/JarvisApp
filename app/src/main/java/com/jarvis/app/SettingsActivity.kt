@@ -59,10 +59,37 @@ class SettingsActivity : ScreenActivity() {
         container.addView(UiKit.button(c, "🧍 3D Character (VRM) — bolta, palak jhapakta") {
             startActivity(Intent(c, Avatar3DActivity::class.java))
         })
-        container.addView(UiKit.switchRow(c, "Floating Jarvi mein bhi 3D character (battery zyada lagti hai)", Prefs.bool(c, "float_3d", false)) {
-            Prefs.setBool(c, "float_3d", it)
-            Avatars.restartFloating(c)
-        })
+        lateinit var f3dA: androidx.appcompat.widget.SwitchCompat
+        lateinit var f3dB: androidx.appcompat.widget.SwitchCompat
+        val f3dOn = Prefs.bool(c, "float_3d", false)
+        val f3dCur = Avatar3DSlots.floatSlot(c)
+        f3dA = UiKit.switchRow(c, "Floating Jarvi mein 3D Character 1 (battery zyada lagti hai)", f3dOn && f3dCur == 1) { isOn ->
+            if (isOn) {
+                Prefs.setInt(c, "float_3d_slot", 1)
+                Prefs.setBool(c, "float_3d", true)
+                f3dB.isChecked = false
+                Avatars.restartFloating(c)
+            } else if (Avatar3DSlots.floatSlot(c) == 1) {
+                Prefs.setBool(c, "float_3d", false)
+                Avatars.restartFloating(c)
+            }
+        }
+        f3dB = UiKit.switchRow(c, "Floating Jarvi mein 3D Character 2", f3dOn && f3dCur == 2) { isOn ->
+            if (isOn && !Avatar3DSlots.hasModel(c, 2)) {
+                UiKit.toast(c, "Pehle 3D Character screen mein Character 2 ke liye VRM chuno.")
+                f3dB.isChecked = false
+            } else if (isOn) {
+                Prefs.setInt(c, "float_3d_slot", 2)
+                Prefs.setBool(c, "float_3d", true)
+                f3dA.isChecked = false
+                Avatars.restartFloating(c)
+            } else if (Avatar3DSlots.floatSlot(c) == 2) {
+                Prefs.setBool(c, "float_3d", false)
+                Avatars.restartFloating(c)
+            }
+        }
+        container.addView(f3dA)
+        container.addView(f3dB)
         val cur = routeNames.firstOrNull { it.first == Prefs.routeMode(c) }?.second ?: ""
         container.addView(UiKit.button(c, "🔀 Model chunav tareeka: $cur") {
             val ids = routeNames.map { it.second }.toTypedArray()

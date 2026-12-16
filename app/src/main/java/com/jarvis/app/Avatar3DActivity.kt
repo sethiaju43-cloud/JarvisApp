@@ -8,7 +8,6 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
-import android.view.View
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
@@ -22,20 +21,23 @@ import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import java.io.ByteArrayInputStream
-import java.io.File
 import java.io.FileInputStream
 import java.io.InputStream
 
 /**
- * 3D character (VRM): phone ke andar WebView mein three.js + three-vrm se chalta hai, internet nahi chahiye.
+ * 3D character (VRM), do alag character (1 aur 2): upar ke "1" / "2" se badlo, har ek ki apni VRM file.
+ * Phone ke andar WebView mein three.js + three-vrm se chalta hai, internet nahi chahiye.
  * Jarvi bolta hai to munh hilta hai, jawab ke hisaab se chehre ka bhaav badalta hai, palak jhapakti hai, saans leti hai.
- * Apni .vrm file 📂 se chun sakte ho; na chuno to app ke saath aayi default chalti hai.
  */
 class Avatar3DActivity : AppCompatActivity(), AvatarSpeech.Listener {
 
     private lateinit var web: WebView
     private lateinit var info: TextView
+    private lateinit var tab1: TextView
+    private lateinit var tab2: TextView
     private var dimColor = Color.GRAY
+    private var accent = Color.GRAY
+    private var slot = 1
     private val ui = Handler(Looper.getMainLooper())
     private val stopSoon = Runnable { js("window.avatar&&window.avatar.setSpeaking(false)") }
 
@@ -44,12 +46,14 @@ class Avatar3DActivity : AppCompatActivity(), AvatarSpeech.Listener {
     }
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
-    private fun modelFile() = File(File(filesDir, "vrm").also { it.mkdirs() }, "current.vrm")
 
     @SuppressLint("SetJavaScriptEnabled", "ClickableViewAccessibility")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val th = AppTheme.current(this)
+        dimColor = th.dim
+        accent = th.accent
+        slot = Avatar3DSlots.viewSlot(this)
         val root = FrameLayout(this)
         root.background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(th.bg1, th.bg3))
         setContentView(root)
@@ -67,18 +71,18 @@ class Avatar3DActivity : AppCompatActivity(), AvatarSpeech.Listener {
         }
         root.addView(web, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
-        // upar ki patti: wapas, naam, file chuno, default wapas
+        // upar ki patti: wapas, character 1 / 2, file chuno, default (ya khali) wapas
         val top = LinearLayout(this)
         top.orientation = LinearLayout.HORIZONTAL
         top.gravity = Gravity.CENTER_VERTICAL
         top.setPadding(dp(8), dp(28), dp(8), dp(4))
         top.addView(chip("←", th.accent) { finish() })
-        val title = TextView(this)
-        title.text = "3D Character"
-        title.setTextColor(th.text)
-        title.textSize = 17f
-        title.setPadding(dp(10), 0, dp(10), 0)
-        top.addView(title, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        tab1 = chip("1", th.accent) { selectSlot(1) }
+        tab2 = chip("2", th.accent) { selectSlot(2) }
+        top.addView(tab1)
+        top.addView(tab2)
+        val gap = TextView(this)
+        top.addView(gap, LinearLayout.LayoutParams(0, 1, 1f))
         top.addView(chip("📂 VRM chuno", th.accent) { pick.launch(arrayOf("*/*")) })
         top.addView(chip("↩️", th.accent) { resetModel() })
         root.addView(top, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP))
@@ -101,7 +105,6 @@ class Avatar3DActivity : AppCompatActivity(), AvatarSpeech.Listener {
         bottom.orientation = LinearLayout.VERTICAL
         bottom.setPadding(0, 0, 0, dp(16))
         info = TextView(this)
-        dimColor = th.dim
         info.setTextColor(dimColor)
         info.textSize = 12f
         info.gravity = Gravity.CENTER
@@ -110,8 +113,7 @@ class Avatar3DActivity : AppCompatActivity(), AvatarSpeech.Listener {
         bottom.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         root.addView(bottom, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
 
-        info.text = "Model load ho raha hai..."
-        web.loadUrl("https://$HOST/avatar3d/avatar.html")
+        showSlot()
     }
 
     private fun chip(label: String, color: Int, onClick: () -> Unit): TextView {
@@ -132,6 +134,36 @@ class Avatar3DActivity : AppCompatActivity(), AvatarSpeech.Listener {
         return t
     }
 
+    private fun paintTab(t: TextView, selected: Boolean) {
+        val bg = GradientDrawable()
+        bg.cornerRadius = dp(18).toFloat()
+        bg.setColor(AppTheme.alpha(accent, if (selected) 255 else 90))
+        if (selected) bg.setStroke(dp(2), Color.WHITE)
+        t.background = bg
+    }
+
+    private fun selectSlot(n: Int) {
+        val s = Avatar3DSlots.clamp(n)
+        if (s == slot) return
+        slot = s
+        Prefs.setInt(this, "avatar3d_view_slot", slot)
+        showSlot()
+    }
+
+    /** chuna hua character dikhao; slot 2 mein file na ho to batao ki 📂 se chuno */
+    private fun showSlot() {
+        paintTab(tab1, slot == 1)
+        paintTab(tab2, slot == 2)
+        info.setTextColor(dimColor)
+        if (Avatar3DSlots.hasModel(this, slot)) {
+            info.text = "Character $slot load ho raha hai..."
+            web.loadUrl(Avatar3DSlots.url(slot))
+        } else {
+            web.loadUrl("about:blank")
+            info.text = "Character $slot ke liye abhi koi VRM nahi hai. Upar 📂 VRM chuno dabao."
+        }
+    }
+
     private fun emo(name: String) {
         if (name !in Avatar3DLogic.emotions) return
         js("window.avatar&&window.avatar.setEmotion('$name',6000)")
@@ -141,13 +173,16 @@ class Avatar3DActivity : AppCompatActivity(), AvatarSpeech.Listener {
         ui.post { try { web.evaluateJavascript(code, null) } catch (_: Exception) {} }
     }
 
-    // ---------- model file ----------
+    // ---------- model file (jo character khula hai uski) ----------
     private fun importModel(uri: Uri) {
+        val target = slot
+        info.setTextColor(dimColor)
         info.text = "File copy ho rahi hai..."
         Thread {
             var msg: String
             try {
-                val tmp = File(modelFile().parentFile, "import.tmp")
+                val dest = Avatar3DSlots.file(this, target)
+                val tmp = java.io.File(dest.parentFile, "import.tmp")
                 var total = 0L
                 var head = ByteArray(0)
                 contentResolver.openInputStream(uri)?.use { input ->
@@ -167,37 +202,39 @@ class Avatar3DActivity : AppCompatActivity(), AvatarSpeech.Listener {
                     tmp.delete()
                     msg = "Ye sahi VRM file nahi lagti (ya bahut badi hai, 150 MB tak chalti hai)."
                 } else {
-                    modelFile().delete()
-                    if (!tmp.renameTo(modelFile())) { tmp.copyTo(modelFile(), overwrite = true); tmp.delete() }
-                    msg = "Naya character lag gaya."
-                    ui.post { web.reload() }
+                    dest.delete()
+                    if (!tmp.renameTo(dest)) { tmp.copyTo(dest, overwrite = true); tmp.delete() }
+                    msg = "Character $target ke liye naya VRM lag gaya."
+                    ui.post { if (slot == target) showSlot() }
                 }
             } catch (e: Exception) {
                 msg = "File nahi khul payi: " + (e.message ?: "")
             }
-            ui.post { info.text = msg; UiKit.toast(this, msg) }
+            ui.post { UiKit.toast(this, msg) }
         }.start()
     }
 
     private fun resetModel() {
-        modelFile().delete()
-        info.text = "Default character wapas aa raha hai..."
-        web.reload()
+        Avatar3DSlots.file(this, slot).delete()
+        showSlot()
+        UiKit.toast(this, if (slot == 1) "Default character wapas aa gaya." else "Character 2 ka VRM hata diya.")
     }
 
     // ---------- page ko saaman dena (internet nahi) ----------
     private fun serve(req: WebResourceRequest): WebResourceResponse? {
         val uri = req.url
-        if (uri.host != HOST) return notFound()
+        if (uri.host != Avatar3DSlots.HOST) return notFound()
         val path = uri.path ?: return notFound()
         return try {
+            val modelSlot = Avatar3DSlots.slotForModelPath(path)
             when {
                 path.startsWith("/avatar3d/") && !path.contains("..") ->
                     reply(mime(path), assets.open(path.removePrefix("/")))
-                path == "/model/current.vrm" -> {
-                    val f = modelFile()
-                    val s: InputStream? = if (f.isFile && f.length() > Avatar3DLogic.MIN_MODEL_BYTES) FileInputStream(f)
-                    else try { assets.open("avatar3d/default.vrm") } catch (_: Exception) { null }
+                modelSlot != null -> {
+                    val f = Avatar3DSlots.file(this, modelSlot)
+                    val s: InputStream? = if (Avatar3DSlots.fileOk(f)) FileInputStream(f)
+                    else if (modelSlot == 1) try { assets.open("avatar3d/default.vrm") } catch (_: Exception) { null }
+                    else null
                     if (s == null) notFound() else reply("application/octet-stream", s)
                 }
                 else -> notFound()
@@ -224,7 +261,11 @@ class Avatar3DActivity : AppCompatActivity(), AvatarSpeech.Listener {
         fun onStatus(msg: String) {
             ui.post {
                 when {
-                    msg == "ready" -> { info.setTextColor(dimColor); info.text = "Kheench kar ghumao · do ungli se zoom · do baar dabao = seedha"; if (AvatarSpeech.speaking) js("window.avatar.setSpeaking(true)") }
+                    msg == "ready" -> {
+                        info.setTextColor(dimColor)
+                        info.text = "Character $slot · kheench kar ghumao · do ungli se zoom · do baar dabao = seedha"
+                        if (AvatarSpeech.speaking) js("window.avatar.setSpeaking(true)")
+                    }
                     msg.startsWith("ERR:") -> { info.text = msg.removePrefix("ERR:").trim(); info.setTextColor(Color.parseColor("#FF6B6B")) }
                     else -> { info.setTextColor(dimColor); info.text = msg }
                 }
@@ -266,6 +307,4 @@ class Avatar3DActivity : AppCompatActivity(), AvatarSpeech.Listener {
         web.destroy()
         super.onDestroy()
     }
-
-    companion object { private const val HOST = "appassets.jarvis.local" }
 }

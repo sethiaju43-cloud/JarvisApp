@@ -15,14 +15,13 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import java.io.ByteArrayInputStream
-import java.io.File
 import java.io.FileInputStream
 import java.io.InputStream
 
 /**
- * Floating Jarvi ke dabbe (petBox) ke andar wahi 3D character. Tasveer wale pose chhup jaate hain; 3D na chale to wapas aa jaate hain.
+ * Floating Jarvi ke dabbe (petBox) ke andar 3D character. Kaun sa (1 ya 2) Settings ke switch se tay hota hai.
+ * Tasveer wale pose chhup jaate hain; 3D na chale to wapas aa jaate hain.
  * Chhua nahi jata (kheenchna/dabana petBox hi sambhalta hai), isliye drag, tap aur long-press pehle jaise chalte hain.
- * Switch band ho to ye class kabhi banti hi nahi.
  */
 class FloatingAvatar3D(
     context: Context,
@@ -35,6 +34,7 @@ class FloatingAvatar3D(
     private val ui = Handler(Looper.getMainLooper())
     private var web: WebView? = null
     private var ready = false
+    private val slot = Avatar3DSlots.floatSlot(context)
     private val calmDown = Runnable { js("window.avatar&&window.avatar.setSpeaking(false)"); js("window.avatar&&window.avatar.setFps(12)") }
 
     /** WebView jo chhuaa hi nahi jata: chhoone wali ghatnayein piche petBox ko mil jaati hain */
@@ -46,6 +46,7 @@ class FloatingAvatar3D(
     @SuppressLint("SetJavaScriptEnabled")
     fun start() {
         try {
+            if (!Avatar3DSlots.hasModel(app, slot)) { fallBack(); return }
             val w = TouchlessWebView(app)
             w.setBackgroundColor(Color.TRANSPARENT)
             w.setLayerType(View.LAYER_TYPE_HARDWARE, null)
@@ -62,7 +63,7 @@ class FloatingAvatar3D(
             front.visibility = View.INVISIBLE
             back.visibility = View.INVISIBLE
             AvatarSpeech.add(this)
-            w.loadUrl("https://$HOST/avatar3d/avatar.html")
+            w.loadUrl(Avatar3DSlots.url(slot))
         } catch (e: Throwable) {
             fallBack()
         }
@@ -129,19 +130,19 @@ class FloatingAvatar3D(
     }
 
     // ---------- page ko saaman dena (internet nahi) ----------
-    private fun modelFile() = File(File(app.filesDir, "vrm"), "current.vrm")
-
     private fun serve(req: WebResourceRequest): WebResourceResponse? {
         val uri = req.url
-        if (uri.host != HOST) return notFound()
+        if (uri.host != Avatar3DSlots.HOST) return notFound()
         val path = uri.path ?: return notFound()
         return try {
+            val modelSlot = Avatar3DSlots.slotForModelPath(path)
             when {
                 path.startsWith("/avatar3d/") && !path.contains("..") -> reply(mime(path), app.assets.open(path.removePrefix("/")))
-                path == "/model/current.vrm" -> {
-                    val f = modelFile()
-                    val s: InputStream? = if (f.isFile && f.length() > Avatar3DLogic.MIN_MODEL_BYTES) FileInputStream(f)
-                    else try { app.assets.open("avatar3d/default.vrm") } catch (_: Exception) { null }
+                modelSlot != null -> {
+                    val f = Avatar3DSlots.file(app, modelSlot)
+                    val s: InputStream? = if (Avatar3DSlots.fileOk(f)) FileInputStream(f)
+                    else if (modelSlot == 1) try { app.assets.open("avatar3d/default.vrm") } catch (_: Exception) { null }
+                    else null
                     if (s == null) notFound() else reply("application/octet-stream", s)
                 }
                 else -> notFound()
@@ -162,6 +163,4 @@ class FloatingAvatar3D(
     }
 
     private fun notFound() = WebResourceResponse("text/plain", "utf-8", 404, "Not Found", emptyMap(), ByteArrayInputStream(ByteArray(0)))
-
-    companion object { private const val HOST = "appassets.jarvis.local" }
 }
