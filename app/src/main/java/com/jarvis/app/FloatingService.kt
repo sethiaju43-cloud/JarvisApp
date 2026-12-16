@@ -55,6 +55,7 @@ class FloatingService : Service() {
     var floatView: View? = null
     private var bubble: TextView? = null
     private var pet: PetAnimator? = null
+    private var avatar3d: FloatingAvatar3D? = null
     private lateinit var params: WindowManager.LayoutParams
     val handler = Handler(Looper.getMainLooper())
     private val rnd = Random()
@@ -266,6 +267,10 @@ class FloatingService : Service() {
         val front = v.findViewById<ImageView>(R.id.petFront)
         val back = v.findViewById<ImageView>(R.id.petBack)
         pet = PetAnimator(applicationContext, petBox, front, back)
+        if (Prefs.bool(applicationContext, "float_3d", false)) {
+            avatar3d = FloatingAvatar3D(applicationContext, petBox as android.widget.FrameLayout, front, back)
+            avatar3d?.start()
+        }
 
         petBox.setOnTouchListener(object : View.OnTouchListener {
             private var startX = 0
@@ -873,6 +878,8 @@ class FloatingService : Service() {
             tts?.shutdown()
         } catch (e: Exception) {
         }
+        avatar3d?.stop()
+        avatar3d = null
         pet?.release()
         val v = floatView
         if (v != null) {

@@ -59,6 +59,10 @@ class SettingsActivity : ScreenActivity() {
         container.addView(UiKit.button(c, "🧍 3D Character (VRM) — bolta, palak jhapakta") {
             startActivity(Intent(c, Avatar3DActivity::class.java))
         })
+        container.addView(UiKit.switchRow(c, "Floating Jarvi mein bhi 3D character (battery zyada lagti hai)", Prefs.bool(c, "float_3d", false)) {
+            Prefs.setBool(c, "float_3d", it)
+            Avatars.restartFloating(c)
+        })
         val cur = routeNames.firstOrNull { it.first == Prefs.routeMode(c) }?.second ?: ""
         container.addView(UiKit.button(c, "🔀 Model chunav tareeka: $cur") {
             val ids = routeNames.map { it.second }.toTypedArray()

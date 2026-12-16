@@ -1,0 +1,167 @@
+package com.jarvis.app
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.Color
+import android.os.Handler
+import android.os.Looper
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
+import android.webkit.JavascriptInterface
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import java.io.ByteArrayInputStream
+import java.io.File
+import java.io.FileInputStream
+import java.io.InputStream
+
+/**
+ * Floating Jarvi ke dabbe (petBox) ke andar wahi 3D character. Tasveer wale pose chhup jaate hain; 3D na chale to wapas aa jaate hain.
+ * Chhua nahi jata (kheenchna/dabana petBox hi sambhalta hai), isliye drag, tap aur long-press pehle jaise chalte hain.
+ * Switch band ho to ye class kabhi banti hi nahi.
+ */
+class FloatingAvatar3D(
+    context: Context,
+    private val box: FrameLayout,
+    private val front: View,
+    private val back: View,
+) : AvatarSpeech.Listener {
+
+    private val app = context.applicationContext
+    private val ui = Handler(Looper.getMainLooper())
+    private var web: WebView? = null
+    private var ready = false
+    private val calmDown = Runnable { js("window.avatar&&window.avatar.setSpeaking(false)"); js("window.avatar&&window.avatar.setFps(12)") }
+
+    /** WebView jo chhuaa hi nahi jata: chhoone wali ghatnayein piche petBox ko mil jaati hain */
+    private class TouchlessWebView(c: Context) : WebView(c) {
+        override fun dispatchTouchEvent(event: MotionEvent?): Boolean = false
+        override fun onTouchEvent(event: MotionEvent?): Boolean = false
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    fun start() {
+        try {
+            val w = TouchlessWebView(app)
+            w.setBackgroundColor(Color.TRANSPARENT)
+            w.setLayerType(View.LAYER_TYPE_HARDWARE, null)
+            w.settings.javaScriptEnabled = true
+            w.settings.allowFileAccess = false
+            w.settings.allowContentAccess = false
+            w.addJavascriptInterface(Bridge(), "JarviAvatar")
+            w.webViewClient = object : WebViewClient() {
+                override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? = serve(request)
+                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = true
+            }
+            box.addView(w, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            web = w
+            front.visibility = View.INVISIBLE
+            back.visibility = View.INVISIBLE
+            AvatarSpeech.add(this)
+            w.loadUrl("https://$HOST/avatar3d/avatar.html")
+        } catch (e: Throwable) {
+            fallBack()
+        }
+    }
+
+    fun stop() {
+        AvatarSpeech.remove(this)
+        ui.removeCallbacksAndMessages(null)
+        val w = web ?: return
+        web = null
+        try {
+            (w.parent as? ViewGroup)?.removeView(w)
+            w.destroy()
+        } catch (_: Throwable) {}
+    }
+
+    /** 3D nahi chala to purane tasveer wale Jarvi par laut aao */
+    private fun fallBack() {
+        val w = web
+        web = null
+        AvatarSpeech.remove(this)
+        try {
+            if (w != null) { (w.parent as? ViewGroup)?.removeView(w); w.destroy() }
+        } catch (_: Throwable) {}
+        front.visibility = View.VISIBLE
+        back.visibility = View.VISIBLE
+    }
+
+    private fun js(code: String) {
+        ui.post { try { web?.evaluateJavascript(code, null) } catch (_: Throwable) {} }
+    }
+
+    override fun onSpeaking(on: Boolean, text: String) {
+        ui.post {
+            ui.removeCallbacks(calmDown)
+            if (!ready) return@post
+            if (on) {
+                js("window.avatar.setFps(30)")
+                js("window.avatar.setEmotion('${Avatar3DLogic.emotionFor(text)}',7000)")
+                if (Avatar3DLogic.isGreeting(text)) js("window.avatar.gesture('wave')")
+                js("window.avatar.setSpeaking(true)")
+                ui.postDelayed(calmDown, 60_000)
+            } else {
+                js("window.avatar.setSpeaking(false)")
+                ui.postDelayed(calmDown, 2000)
+            }
+        }
+    }
+
+    inner class Bridge {
+        @JavascriptInterface
+        fun onStatus(msg: String) {
+            ui.post {
+                when {
+                    msg == "ready" -> {
+                        ready = true
+                        js("window.avatar.setFraming('full')")
+                        js("window.avatar.setFps(12)")
+                    }
+                    msg.startsWith("ERR:") -> fallBack()
+                }
+            }
+        }
+    }
+
+    // ---------- page ko saaman dena (internet nahi) ----------
+    private fun modelFile() = File(File(app.filesDir, "vrm"), "current.vrm")
+
+    private fun serve(req: WebResourceRequest): WebResourceResponse? {
+        val uri = req.url
+        if (uri.host != HOST) return notFound()
+        val path = uri.path ?: return notFound()
+        return try {
+            when {
+                path.startsWith("/avatar3d/") && !path.contains("..") -> reply(mime(path), app.assets.open(path.removePrefix("/")))
+                path == "/model/current.vrm" -> {
+                    val f = modelFile()
+                    val s: InputStream? = if (f.isFile && f.length() > Avatar3DLogic.MIN_MODEL_BYTES) FileInputStream(f)
+                    else try { app.assets.open("avatar3d/default.vrm") } catch (_: Exception) { null }
+                    if (s == null) notFound() else reply("application/octet-stream", s)
+                }
+                else -> notFound()
+            }
+        } catch (e: Exception) { notFound() }
+    }
+
+    private fun mime(p: String) = when {
+        p.endsWith(".html") -> "text/html"
+        p.endsWith(".js") -> "application/javascript"
+        else -> "application/octet-stream"
+    }
+
+    private fun reply(type: String, s: InputStream): WebResourceResponse {
+        val r = WebResourceResponse(type, "utf-8", s)
+        r.responseHeaders = mapOf("Access-Control-Allow-Origin" to "*", "Cache-Control" to "no-store")
+        return r
+    }
+
+    private fun notFound() = WebResourceResponse("text/plain", "utf-8", 404, "Not Found", emptyMap(), ByteArrayInputStream(ByteArray(0)))
+
+    companion object { private const val HOST = "appassets.jarvis.local" }
+}
