@@ -6,7 +6,7 @@ import java.io.File
 /**
  * Do alag 3D character (slot 1 aur 2). Har ek ki apni VRM file hai.
  * Slot 1 ki file purane naam (current.vrm) par hi hai, isliye pehle se chuni hui file waisi hi chalti rahegi;
- * file na ho to app ke saath aayi default chalti hai (slot 1: default.vrm, slot 2: default2.vrm).
+ * file na ho to app ke saath aayi default chalti hai. Slot 2 ki default nahi: pehle 📂 se VRM chuno.
  */
 object Avatar3DSlots {
     const val HOST = "appassets.jarvis.local"
@@ -18,12 +18,11 @@ object Avatar3DSlots {
 
     fun fileOk(f: File): Boolean = f.isFile && f.length() > Avatar3DLogic.MIN_MODEL_BYTES
 
-    /** dono slot mein app ke saath default VRM aati hai, isliye model hamesha milta hai */
-    @Suppress("UNUSED_PARAMETER")
-    fun hasModel(ctx: Context, slot: Int): Boolean = true
+    /** slot 1 hamesha chalta hai (default ke saath); slot 2 tabhi jab uski file ho */
+    fun hasModel(ctx: Context, slot: Int): Boolean = clamp(slot) == 1 || fileOk(file(ctx, 2))
 
-    /** app ke andar rakhi default VRM (assets mein) */
-    fun defaultAsset(slot: Int): String = if (clamp(slot) == 2) "avatar3d/default2.vrm" else "avatar3d/default.vrm"
+    /** app ke andar rakhi default VRM (assets mein); sirf slot 1 ki hai */
+    fun defaultAsset(slot: Int): String? = if (clamp(slot) == 1) "avatar3d/default.vrm" else null
 
     fun url(slot: Int): String = "https://$HOST/avatar3d/avatar.html?slot=${clamp(slot)}"
 
