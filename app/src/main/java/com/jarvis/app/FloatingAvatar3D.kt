@@ -8,6 +8,7 @@ import android.os.Looper
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewTreeObserver
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -35,6 +36,7 @@ class FloatingAvatar3D(
     private var web: WebView? = null
     private var ready = false
     private val slot = Avatar3DSlots.floatSlot(context)
+    private var hideGuard: ViewTreeObserver.OnPreDrawListener? = null
     private val calmDown = Runnable { js("window.avatar&&window.avatar.setSpeaking(false)"); js("window.avatar&&window.avatar.setFps(12)") }
 
     /** WebView jo chhuaa hi nahi jata: chhoone wali ghatnayein piche petBox ko mil jaati hain */
@@ -60,8 +62,7 @@ class FloatingAvatar3D(
             }
             box.addView(w, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             web = w
-            front.visibility = View.INVISIBLE
-            back.visibility = View.INVISIBLE
+            hidePng()
             AvatarSpeech.add(this)
             w.loadUrl(Avatar3DSlots.url(slot))
         } catch (e: Throwable) {
@@ -71,6 +72,7 @@ class FloatingAvatar3D(
 
     fun stop() {
         AvatarSpeech.remove(this)
+        dropGuard()
         ui.removeCallbacksAndMessages(null)
         val w = web ?: return
         web = null
@@ -84,12 +86,38 @@ class FloatingAvatar3D(
     private fun fallBack() {
         val w = web
         web = null
+        dropGuard()
         AvatarSpeech.remove(this)
         try {
             if (w != null) { (w.parent as? ViewGroup)?.removeView(w); w.destroy() }
         } catch (_: Throwable) {}
         front.visibility = View.VISIBLE
         back.visibility = View.VISIBLE
+    }
+
+    /**
+     * Purani tasveer wale Jarvi ko chhupao. App ka design wala code (Skin) floating screen par aate hi use wapas dikha deta hai,
+     * isliye sirf ek baar INVISIBLE karna kaafi nahi: har frame se pehle dekhte rehte hain ki wo phir se dikh to nahi raha.
+     */
+    private fun hidePng() {
+        front.visibility = View.INVISIBLE
+        back.visibility = View.INVISIBLE
+        if (hideGuard != null) return
+        val g = ViewTreeObserver.OnPreDrawListener {
+            if (web != null) {
+                if (front.visibility != View.INVISIBLE) front.visibility = View.INVISIBLE
+                if (back.visibility != View.INVISIBLE) back.visibility = View.INVISIBLE
+            }
+            true
+        }
+        hideGuard = g
+        box.viewTreeObserver.addOnPreDrawListener(g)
+    }
+
+    private fun dropGuard() {
+        val g = hideGuard ?: return
+        hideGuard = null
+        try { box.viewTreeObserver.removeOnPreDrawListener(g) } catch (_: Throwable) {}
     }
 
     private fun js(code: String) {
