@@ -410,7 +410,7 @@ class FloatingService : Service() {
                 val id = if (i == parts.size - 1) "jarvi" else "jarvi_c" + i
                 val mode = if (i == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
                 AvatarSpeech.start(parts[i])
-                t.speak(parts[i], mode, null, id)
+                t.speak(parts[i], mode, QuietMode.params(applicationContext), id)
             }
         } else {
             pet?.talk(2500)

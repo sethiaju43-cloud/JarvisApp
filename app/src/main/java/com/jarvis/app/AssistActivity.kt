@@ -178,7 +178,7 @@ class AssistActivity : Activity() {
         if (clean.isEmpty()) return
         try {
             VoiceHelper.apply(this, t, clean)
-            t.speak(clean, TextToSpeech.QUEUE_FLUSH, null, "jarvi_assist")
+            t.speak(clean, TextToSpeech.QUEUE_FLUSH, QuietMode.params(applicationContext), "jarvi_assist")
         } catch (e: Exception) {
         }
     }

@@ -704,7 +704,7 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             val id = if (i == parts.size - 1) "jarvis" else "jarvis_c" + i
             val mode = if (i == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
             AvatarSpeech.start(parts[i])
-            val r = t.speak(parts[i], mode, null, id)
+            val r = t.speak(parts[i], mode, QuietMode.params(applicationContext), id)
             if (i == 0) rc = r
         }
         return rc == TextToSpeech.SUCCESS

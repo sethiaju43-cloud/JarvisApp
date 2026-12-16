@@ -90,6 +90,12 @@ class SettingsActivity : ScreenActivity() {
         }
         container.addView(f3dA)
         container.addView(f3dB)
+        container.addView(UiKit.switchRow(c, "🌙 Raat ka Quiet mode: dheemi awaaz, chhote jawab", Prefs.bool(c, "quiet_on", false)) {
+            Prefs.setBool(c, "quiet_on", it)
+        })
+        container.addView(UiKit.button(c, "🌙 Quiet ka samay aur awaaz badlo") {
+            QuietMode.showSettings(this)
+        })
         val cur = routeNames.firstOrNull { it.first == Prefs.routeMode(c) }?.second ?: ""
         container.addView(UiKit.button(c, "🔀 Model chunav tareeka: $cur") {
             val ids = routeNames.map { it.second }.toTypedArray()
