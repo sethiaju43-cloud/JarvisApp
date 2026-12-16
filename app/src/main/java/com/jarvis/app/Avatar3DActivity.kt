@@ -217,7 +217,7 @@ class Avatar3DActivity : AppCompatActivity(), AvatarSpeech.Listener {
     private fun resetModel() {
         Avatar3DSlots.file(this, slot).delete()
         showSlot()
-        UiKit.toast(this, if (slot == 1) "Default character wapas aa gaya." else "Character 2 ka VRM hata diya.")
+        UiKit.toast(this, "Character $slot ka default wapas aa gaya.")
     }
 
     // ---------- page ko saaman dena (internet nahi) ----------
@@ -233,8 +233,7 @@ class Avatar3DActivity : AppCompatActivity(), AvatarSpeech.Listener {
                 modelSlot != null -> {
                     val f = Avatar3DSlots.file(this, modelSlot)
                     val s: InputStream? = if (Avatar3DSlots.fileOk(f)) FileInputStream(f)
-                    else if (modelSlot == 1) try { assets.open("avatar3d/default.vrm") } catch (_: Exception) { null }
-                    else null
+                    else try { assets.open(Avatar3DSlots.defaultAsset(modelSlot)) } catch (_: Exception) { null }
                     if (s == null) notFound() else reply("application/octet-stream", s)
                 }
                 else -> notFound()

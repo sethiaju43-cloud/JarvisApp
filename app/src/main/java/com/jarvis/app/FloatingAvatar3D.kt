@@ -141,8 +141,7 @@ class FloatingAvatar3D(
                 modelSlot != null -> {
                     val f = Avatar3DSlots.file(app, modelSlot)
                     val s: InputStream? = if (Avatar3DSlots.fileOk(f)) FileInputStream(f)
-                    else if (modelSlot == 1) try { app.assets.open("avatar3d/default.vrm") } catch (_: Exception) { null }
-                    else null
+                    else try { app.assets.open(Avatar3DSlots.defaultAsset(modelSlot)) } catch (_: Exception) { null }
                     if (s == null) notFound() else reply("application/octet-stream", s)
                 }
                 else -> notFound()

@@ -49,3 +49,6 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 Default character (assets/avatar3d/default.vrm): VRoid Studio sample 'AvatarSample_Y' by pixiv VRoid Project / yomox9,
 VRM licence https://vrm.dev/licenses/1.0/ (redistribution and modification allowed, credit not required).
+
+Character 2 (assets/avatar3d/default2.vrm): 'VRM1_Constraint_Twist_Sample' (c) 2022 pixiv Inc., VRM licence https://vrm.dev/licenses/1.0/
+(redistribution and modification allowed, credit not required). Source: github.com/pixiv/three-vrm examples.
