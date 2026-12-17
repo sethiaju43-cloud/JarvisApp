@@ -90,6 +90,13 @@ class SettingsActivity : ScreenActivity() {
         }
         container.addView(f3dA)
         container.addView(f3dB)
+        container.addView(UiKit.switchRow(c, "🏠 Ghar ke Wi-Fi se judte hi ek kaam karo", Prefs.bool(c, "autowifi_on", false)) {
+            Prefs.setBool(c, "autowifi_on", it)
+            if (it) WifiAutomation.onEnabled(this)
+        })
+        container.addView(UiKit.button(c, "🏠 Wi-Fi ka naam aur kaam badlo (ya abhi chala kar dekho)") {
+            WifiAutomation.showEditor(this)
+        })
         container.addView(UiKit.button(c, "🎭 Character ka naam aur persona (har ek ki alag chat)") {
             Characters.showEditor(this)
         })
