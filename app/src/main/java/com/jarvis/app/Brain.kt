@@ -796,7 +796,7 @@ object Brain {
 
         // TOOLS-P6: web-search wale sawaal purane tareeke se (Gemini grounding + sources), par research/likhai jaise bade kaam tool path se
         if (ToolBrain.enabled(context) && imageB64 == null && !stopFlag &&
-            (JobIntent.looksLikeJob(userText) || ((task == Task.PHONE || ActionWords.any(userText)) && !TaskClassifier.needsSearch(userText)))
+            (JobIntent.looksLikeJob(userText) || ToolFirst.wants(userText) || ((task == Task.PHONE || ActionWords.any(userText)) && !TaskClassifier.needsSearch(userText)))
         ) {
             val tres = ToolBrain.run(context, mergeSame(base), ToolBrain.system(context, timeLine, memLine), { stopFlag }, userText)
             if (tres is AgentResult.Done) {

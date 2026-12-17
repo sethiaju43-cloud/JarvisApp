@@ -177,13 +177,13 @@ object ToolRegistry {
         tool(
             "get_weather", "Get the current weather and today's forecast for a city.",
             listOf(strP("city", "City name, e.g. Bhubaneswar", maxLen = 60)),
-            group = "extra", kw = listOf("weather", "mausam", "temperature", "rain", "barish", "baarish", "garmi", "thand")
+            group = "extra", kw = listOf("weather", "mausam", "temperature", "rain", "barish", "baarish", "garmi", "thand", "मौसम", "तापमान", "बारिश", "गर्मी", "ठंड")
         ),
-        tool("read_clipboard", "Read out the text the user copied to the clipboard.", group = "extra", kw = listOf("clipboard", "copied", "paste", "copy")),
+        tool("read_clipboard", "Read out the text the user copied to the clipboard.", group = "extra", kw = listOf("clipboard", "copied", "paste", "copy", "क्लिपबोर्ड", "कॉपी", "पेस्ट")),
         tool(
             "read_url", "Open a web page link and return its main text so it can be summarised.",
             listOf(strP("url", "Full link starting with http or https", maxLen = 300, pattern = URL_PATTERN)),
-            group = "extra", kw = listOf("link", "url", "page", "website", "article", "padho")
+            group = "extra", kw = listOf("link", "url", "page", "website", "article", "padho", "लिंक", "पेज", "वेबसाइट", "पढ़ो")
         ),
         tool("show_alarms", "Show the list of alarms in the clock app.", group = "extra", kw = listOf("alarm", "alarms", "clock")),
         tool("list_reminders", "List the reminders that are set, numbered.", group = "extra", kw = listOf("reminder", "reminders", "yaad")),
