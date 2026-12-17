@@ -168,6 +168,13 @@ object Honesty {
 
     fun hasCode(text: String): Boolean = text.contains("```")
 
+    /** Bahut lamba (jaise %E0%A4... wala) link poora na dikhao, sirf site ka naam */
+    private fun shortUrl(u: String): String {
+        val host = try { java.net.URI(u).host ?: "" } catch (e: Exception) { "" }
+        val h = host.removePrefix("www.")
+        return if (u.length <= 70 || h.isBlank()) u else h
+    }
+
     fun sourcesBlock(sources: List<Source>): String {
         if (sources.isEmpty()) return ""
         val sb = StringBuilder("\n\nSources:")
@@ -176,7 +183,7 @@ object Honesty {
         for (s in sources) {
             if (s.url.isBlank() || !seen.add(s.url)) continue
             val title = if (s.title.isBlank()) s.url else s.title
-            sb.append("\n").append(n).append(". ").append(title.take(80)).append(" - ").append(s.url)
+            sb.append("\n").append(n).append(". ").append(title.take(80)).append(" - ").append(shortUrl(s.url))
             n++
             if (n > 5) break
         }

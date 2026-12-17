@@ -758,6 +758,37 @@ object CommandHandler {
         return out
     }
 
+    // Galat app na khule: poore shabd par milaan, paise wale apps sirf pakke naam par, dialer seedha
+    private val DIALER_WORDS = setOf(
+        "dialer", "dailer", "dialar", "dayalar", "dial", "phone", "call", "calls",
+        "फोन", "फ़ोन", "कॉल", "डायलर", "डायलर"
+    )
+    private val DIALER_FILLER = setOf(
+        "mera", "mere", "meri", "my", "the", "app", "ka", "ki", "ko", "apna", "apni", "default",
+        "open", "kholo", "khol", "karo", "मेरा", "मेरे", "मेरी", "ओपन", "खोलो", "करो"
+    )
+
+    private fun isDialerWanted(wanted: String): Boolean {
+        val toks = wanted.lowercase().split(Regex("\\s+")).filter { it.isNotBlank() && it !in DIALER_FILLER }
+        return toks.isNotEmpty() && toks.all { it in DIALER_WORDS }
+    }
+
+    /** "phone" ab "PhonePe" se nahi milta, par "Phone by Google" se milta hai */
+    private fun wordMatch(label: String, wanted: String): Boolean {
+        val a = " " + label.lowercase().replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim() + " "
+        val b = " " + wanted.lowercase().replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim() + " "
+        if (b.trim().length < 3) return false
+        return a.contains(b) || (a.trim().length >= 3 && b.contains(a))
+    }
+
+    /** Paise/bank wale apps andaaze se kabhi nahi khulte: pakka (poora) naam chahiye */
+    private fun moneyGuard(pick: Pair<String, String>?, score: Int): Pair<String, String>? {
+        if (pick == null || score >= 4) return pick
+        val l = pick.first.lowercase()
+        val money = listOf("phonepe", "paytm", "gpay", "google pay", "bhim", "upi", "bank", "wallet", "cred", "payment")
+        return if (money.any { l.contains(it) }) null else pick
+    }
+
     private fun findByLabel(
         context: Context,
         wanted: String,
@@ -774,7 +805,7 @@ object CommandHandler {
                 score = 4
             } else if (l.startsWith(w) || (l.length >= 3 && w.startsWith(l))) {
                 score = 3
-            } else if (l.contains(w) || (l.length >= 3 && w.contains(l))) {
+            } else if (wordMatch(app.first, wanted)) {
                 score = 2
             }
             if (score > bestScore) {
@@ -782,10 +813,11 @@ object CommandHandler {
                 bestScore = score
             }
         }
-        return if (bestScore >= minScore) best else null
+        return moneyGuard(if (bestScore >= minScore) best else null, bestScore)
     }
 
     fun openByLabel(context: Context, wanted: String): String {
+        if (isDialerWanted(wanted)) return launchIntent(context, Intent(Intent.ACTION_DIAL), "Dialer khol diya! 📞")
         val app = findByLabel(context, wanted, 2)
         if (app != null) {
             val i = context.packageManager.getLaunchIntentForPackage(app.second)
