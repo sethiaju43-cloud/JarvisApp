@@ -57,7 +57,7 @@ object TaskLogic {
     val CONFIRM_LAST: Set<String> = setOf("make_call", "send_sms", "whatsapp_send_message")
 
     /** Jaankari wale tools: recording mein shamil nahi hote (chalne par kuch badalte nahi) */
-    val INFO_TOOLS: Set<String> = setOf("read_screen_text", "read_screen_elements", "get_lock_state", "get_battery_status", "find_tool")
+    val INFO_TOOLS: Set<String> = setOf("read_screen_text", "read_screen_elements", "get_lock_state", "get_battery_status", "find_tool", "get_weather", "read_clipboard", "read_url")
 
     private val SENSITIVE_WORDS = listOf(
         "password", "passcode", "pin", "otp", "cvv", "upi", "bank", "atm", "card", "paisa", "paise", "payment", "pay", "login", "passwd", "पासवर्ड"
