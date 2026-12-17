@@ -697,7 +697,7 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
         // Pehle yahan 3500 akshar par kaat diya jata tha, isliye lambi kahani beech mein ruk jati thi.
         // Ab poora text vakya-vakya tukdon mein queue hota hai; sirf aakhri tukde ("jarvis") ke baad mic khulta hai.
-        val parts = TtsChunker.split(s.take(TtsChunker.MAX_TOTAL))
+        val parts = TtsChunker.splitFast(s.take(TtsChunker.MAX_TOTAL))
         if (parts.isEmpty()) return false
         var rc = TextToSpeech.ERROR
         for (i in parts.indices) {

@@ -32,6 +32,20 @@ object TtsChunker {
         return out.filter { it.isNotEmpty() }
     }
 
+    /** Pehle tukde ki seema: chhota rakho taaki awaaz jaldi shuru ho */
+    const val FIRST = 160
+
+    /** Pehla tukda chhota (jaldi bolna shuru), baaki split() jaise CHUNK size ke */
+    fun splitFast(text: String): List<String> {
+        val t = text.trim()
+        if (t.length <= FIRST) return split(t)
+        var cut = lastBreak(t, FIRST)
+        if (cut <= 0) cut = FIRST
+        val head = t.substring(0, cut).trim()
+        val tail = t.substring(cut).trim()
+        return (listOf(head) + split(tail)).filter { it.isNotEmpty() }
+    }
+
     /** max ke andar sabse door ka vakya-ant, warna , ; : , warna space. 0 = kuch nahi mila */
     private fun lastBreak(s: String, max: Int): Int {
         val minPos = max / 3

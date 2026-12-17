@@ -405,7 +405,7 @@ class FloatingService : Service() {
                 ).show()
             }
             // Lambi kahani poori bolne ke liye tukdon mein (pehle 3500 akshar par kat jati thi)
-            val parts = TtsChunker.split(speakable(spoken ?: text))
+            val parts = TtsChunker.splitFast(speakable(spoken ?: text))
             for (i in parts.indices) {
                 val id = if (i == parts.size - 1) "jarvi" else "jarvi_c" + i
                 val mode = if (i == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
@@ -576,6 +576,8 @@ class FloatingService : Service() {
         )
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang)
         i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1000L)
+        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 800L)
         i.putExtra(
             RecognizerIntent.EXTRA_PREFER_OFFLINE,
             Prefs.voiceOffline(applicationContext) || !NetworkMonitor.isOnline(applicationContext)
