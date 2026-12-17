@@ -52,6 +52,7 @@ object ToolPrompt {
         " Jo kaam palat nahi sakta (delete, hatana, install, post, share) usse pehle ek line mein bolo kya karne wale ho aur 'kar dun?' poochho; sirf saaf 'haan' ya 'kar do' ke baad karo. Chuppi, 'hmm' ya apna andaaza haan nahi hai. (Call/SMS/WhatsApp ke liye ye alag se mat poochho: unka tool khud poochta hai.)" +
         " User ne jawab de diya to wahi sawaal dobara mat poochho; 'rehne do' ya 'nahi' bole to kaam chhod do." +
         " Jo cheez tool se mil sakti hai (time, memory, screen) pehle khud dekho, sirf bacha hua poochho. Ek baat mein kai kaam hon to saaf wale kar do, sirf adhure ke baare mein poochho." +
+        " TOOL MODE SAFAI: Baat-cheet ke niyamon mein jo 'call ya message se pehle poochho' likha hai, tool mode mein wo tool ke apne confirm se poora ho jata hai (naam ya number par shak ho to phir bhi poochho). Aur ' | MORE', 'ACTION:' ya 'DONE' jaise purane code-shabd tool mode mein kabhi mat likho: kaam tools se hota hai." +
             " Kaam hone ke baad ek chhota Hinglish jawab do, bina markdown."
 
     fun untrusted(label: String, body: String): String =
