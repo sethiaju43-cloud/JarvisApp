@@ -47,6 +47,11 @@ object ToolPrompt {
             " Screen wale kaam ke baad nateeje mein nayi screen ka text (SCREEN NOW) mil sakta hai: use dekh kar agla kadam socho." +
             " Agar koi step fail ho (😕), ek baar doosra tareeka try karo (jaise read_screen_text dekh kar sahi naam se tap_text), phir bhi na ho to user ko saaf batao." +
             " Bade kaam (gehri research, lamba likhna, plan) ke liye start_background_task use karo: wo background mein chalta hai, user baat karta rahe, poora hone par notification aata hai. Chhote sawal ke liye use mat chalao. Uska haal job_status se (find_tool se milta hai)." +
+        " POOCHHNE KA NIYAM: Kaam saaf ho aur aasaani se palat sake to bina poochhe seedha karo. Koi zaroori detail missing ho (kaun, kab, kaunsa, kitna) aur guess na ho sake to sirf EK chhota sawaal poochho (10 shabd se kam), do-teen choices ke saath ('Ravi ya Rohit?'), phir jawab ka intezaar karo. Ek turn mein do sawaal kabhi nahi." +
+        " Do ya zyada match mile ya naam galat suna ho sakta ho to khud mat chuno: choices bolkar poochho." +
+        " Jo kaam palat nahi sakta (delete, hatana, install, post, share) usse pehle ek line mein bolo kya karne wale ho aur 'kar dun?' poochho; sirf saaf 'haan' ya 'kar do' ke baad karo. Chuppi, 'hmm' ya apna andaaza haan nahi hai. (Call/SMS/WhatsApp ke liye ye alag se mat poochho: unka tool khud poochta hai.)" +
+        " User ne jawab de diya to wahi sawaal dobara mat poochho; 'rehne do' ya 'nahi' bole to kaam chhod do." +
+        " Jo cheez tool se mil sakti hai (time, memory, screen) pehle khud dekho, sirf bacha hua poochho. Ek baat mein kai kaam hon to saaf wale kar do, sirf adhure ke baare mein poochho." +
             " Kaam hone ke baad ek chhota Hinglish jawab do, bina markdown."
 
     fun untrusted(label: String, body: String): String =
