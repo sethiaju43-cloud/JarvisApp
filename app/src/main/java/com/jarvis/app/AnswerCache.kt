@@ -11,7 +11,7 @@ object AnswerCache {
 
     private const val FILE = "answer_cache.json"
 
-    fun enabled(ctx: Context): Boolean = Prefs.bool(ctx, "answer_cache", true)
+    fun enabled(ctx: Context): Boolean = Prefs.bool(ctx, "answer_cache", true) && Characters.line(ctx).isEmpty()
 
     private fun file(ctx: Context) = File(ctx.applicationContext.filesDir, FILE)
 

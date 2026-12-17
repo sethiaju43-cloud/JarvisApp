@@ -90,6 +90,9 @@ class SettingsActivity : ScreenActivity() {
         }
         container.addView(f3dA)
         container.addView(f3dB)
+        container.addView(UiKit.button(c, "🎭 Character ka naam aur persona (har ek ki alag chat)") {
+            Characters.showEditor(this)
+        })
         container.addView(UiKit.switchRow(c, "🌙 Raat ka Quiet mode: dheemi awaaz, chhote jawab", Prefs.bool(c, "quiet_on", false)) {
             Prefs.setBool(c, "quiet_on", it)
         })
@@ -369,7 +372,7 @@ class SettingsActivity : ScreenActivity() {
             AlertDialog.Builder(c).setTitle("Sab mitana hai?")
                 .setMessage("Chat, history, memory aur saari API keys hat jayengi. Downloaded models rahenge (Models screen se hatao).")
                 .setPositiveButton("Haan, mita do") { _, _ ->
-                    ChatStore.clear(c); ChatStore.clearArchive(c); Brain.clearMemory(c)
+                    ChatStore.clear(c); ChatStore.clearArchive(c); Brain.clearMemory(c); Characters.wipeAll(c)
                     ApiKeyStore.wipeAll(c)
                     UiKit.toast(c, "Sab mita diya")
                     rebuild()

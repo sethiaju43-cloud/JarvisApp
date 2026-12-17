@@ -16,7 +16,7 @@ object ChatStore {
     class Archived(val id: String, val title: String, val ts: Long, val msgs: List<ChatMessage>)
 
     private fun prefs(ctx: Context) =
-        ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        ctx.applicationContext.getSharedPreferences(Characters.chatPrefs(ctx), Context.MODE_PRIVATE)
 
     private fun toJson(list: List<ChatMessage>): JSONArray {
         val arr = JSONArray()

@@ -52,15 +52,19 @@ object Brain {
     // ---------- Chhoti yaaddasht (abhi ki baat-cheet, encrypted) ----------
     private val memory = ArrayList<Pair<String, String>>()
     private var memLoaded = false
+    private var memChar = 1
     private var lastScreen = ""
     private var lastScreenAt = 0L
 
     @Synchronized
     private fun loadMemory(ctx: Context) {
-        if (memLoaded) return
+        val chNow = Characters.active(ctx)
+        if (memLoaded && memChar == chNow) return
+        if (memLoaded) { memory.clear(); lastScreen = "" }
+        memChar = chNow
         memLoaded = true
         try {
-            val sp = ctx.applicationContext.getSharedPreferences("jarvis_mem", Context.MODE_PRIVATE)
+            val sp = ctx.applicationContext.getSharedPreferences(Characters.memPrefs(ctx), Context.MODE_PRIVATE)
             val s = sp.getString("mem2", null) ?: sp.getString("mem", "[]") ?: "[]"
             val arr = JSONArray(ApiKeyStore.open(s))
             for (i in 0 until arr.length()) {
@@ -93,7 +97,7 @@ object Brain {
         try {
             val arr = JSONArray()
             for (m in memory) arr.put(JSONObject().put("r", m.first).put("t", m.second))
-            ctx.applicationContext.getSharedPreferences("jarvis_mem", Context.MODE_PRIVATE)
+            ctx.applicationContext.getSharedPreferences(Characters.memPrefs(ctx), Context.MODE_PRIVATE)
                 .edit().remove("mem").putString("mem2", ApiKeyStore.seal(arr.toString())).apply()
         } catch (e: Exception) {
         }
