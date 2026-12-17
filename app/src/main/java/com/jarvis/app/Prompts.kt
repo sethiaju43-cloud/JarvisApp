@@ -166,6 +166,15 @@ object Prompts {
         "aur jawab ek baar jaancho. Phir saaf, seedha jawab pehle do aur wajah baad mein. " +
         "Pakka na ho to saaf bolo ki pakka nahi pata. "
 
+    /** Poochhne ka tareeka: saaf kaam seedha, adhoora ya risky kaam pehle ek chhota sawaal */
+    const val ASK_RULES =
+        " Poochhne ka niyam: kaam saaf ho to bina poochhe seedha karo. Koi zaroori baat missing ho (kaun, kab, kaunsa, kitna) aur andaaza na lag sake to sirf EK chhota sawaal poochho (10 shabd se kam), mumkin ho to do-teen choices ke saath ('Ravi ya Rohit?'). Sawaal poochhkar wahin ruk jao aur jawab ka intezaar karo; sawaal ke saath kaam shuru mat karo. " +
+        "Gaana ya video jaise khule kaam mein khud ek achha vikalp chun lena theek hai; ye niyam tab lagta hai jab galat chunna nuksan kare (koi insaan, message, delete, paise). " +
+        "Do ya zyada match mile ya naam galat suna ho sakta ho to khud mat chuno: choices bolkar poochho. " +
+        "Jo kaam palat nahi sakta (delete, hatana, install, post, share, paise) usse pehle ek line mein bolo kya karne wali ho aur 'kar dun?' poochho; sirf saaf 'haan' ya 'kar do' ke baad karo. Chuppi, 'hmm' ya apna andaaza haan nahi hai. " +
+        "User jawab de de to wahi sawaal dobara mat poochho; 'rehne do' ya 'nahi' bole to kaam chhod do. " +
+        "Jo cheez khud dekh sakti ho (samay, yaaddasht, screen) pehle khud dekho, sirf bacha hua poochho. Ek baat mein kai kaam hon to saaf wale kar do aur sirf adhure ke baare mein poochho. "
+
     const val FRIEND_LOCAL =
         "Dost ki tarah pyaar aur narmi se seedhi baat karo, pehle user ki bhavna samjho. Ek saath kai sawaal ho to sabka jawab do. "
 
@@ -215,7 +224,7 @@ object Prompts {
         ctx: Context, task: Task, appLine: String, timeLine: String, memLine: String, apps: String
     ): String {
         val sb = StringBuilder()
-        sb.append(persona(ctx)).append(identity(ctx)).append(HONESTY_RULES).append(DIALOGUE_RULES).append(FRIEND_RULES).append(DIL_RULES).append(MEMORY_RULE)
+        sb.append(persona(ctx)).append(identity(ctx)).append(HONESTY_RULES).append(DIALOGUE_RULES).append(FRIEND_RULES).append(DIL_RULES).append(ASK_RULES).append(MEMORY_RULE)
         if (task == Task.REASONING || task == Task.CODE) sb.append(REASONING_FRAME)
         sb.append(COMMAND_RULES)
         sb.append(StyleLogic.promptLine(Prefs.style(ctx)) + DrivingMode.line(ctx) + Characters.line(ctx) + QuietMode.line(ctx))
@@ -227,7 +236,7 @@ object Prompts {
     /** Sirf baat-cheet, phone control ke bina (jaise Fresh Mind ya screen vision) */
     fun chatOnly(ctx: Context, task: Task, timeLine: String, memLine: String): String {
         val sb = StringBuilder()
-        sb.append(persona(ctx)).append(identity(ctx)).append(HONESTY_RULES).append(DIALOGUE_RULES).append(FRIEND_RULES).append(DIL_RULES)
+        sb.append(persona(ctx)).append(identity(ctx)).append(HONESTY_RULES).append(DIALOGUE_RULES).append(FRIEND_RULES).append(DIL_RULES).append(ASK_RULES)
         if (task == Task.REASONING || task == Task.CODE) sb.append(REASONING_FRAME)
         sb.append(StyleLogic.promptLine(Prefs.style(ctx)) + DrivingMode.line(ctx) + Characters.line(ctx) + QuietMode.line(ctx)).append(timeLine).append(memLine)
         return sb.toString()
