@@ -467,7 +467,9 @@ object Brain {
     /** Phone ke commands, search, screen padhna, likhna, call, alarm, yaaddasht aur kai-step kaam */
     /** Jawab dene ke baad shak wali galti pakadta hai (ErrorLog mein tag SUSPECT) aur lamba link chhota karta hai */
     fun askSmart(context: Context, history: List<Pair<String, String>>): String {
+        val t0 = System.currentTimeMillis()
         val reply = askSmartPlain(context, history)
+        val tookMs = System.currentTimeMillis() - t0
         return try {
             val userText = history.lastOrNull { it.first == "user" }?.second ?: ""
             val why = SuspectCheck.inspect(userText, reply)
@@ -475,6 +477,13 @@ object Brain {
                 ErrorLog.recordText(
                     context, "SUSPECT",
                     why + " | user: " + userText.take(120) + " | reply: " + reply.take(160).replace("\n", " ")
+                )
+            }
+            if (tookMs > 6000L) {
+                ErrorLog.recordText(
+                    context, "SLOW",
+                    (tookMs / 1000L).toString() + " sec | user: " + userText.take(80) +
+                        " | trace: " + ToolBrain.traceReport().take(200).replace("\n", " | ")
                 )
             }
             SuspectCheck.shortenLongUrls(reply)
