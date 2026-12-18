@@ -68,7 +68,8 @@ class ToolAgent(
     private val resultLimit: Int = 1800,
     private val finalizeOnLimit: Boolean = false,
     private val toolNames: Collection<String>? = null,
-    private val stop: () -> Boolean = { false }
+    private val stop: () -> Boolean = { false },
+    private val fastCommand: String? = null
 ) {
 
     /** Debug ke liye: kya hua, kis order mein (sirf memory mein, user "tool trace" bole tab dikhta hai) */
@@ -144,6 +145,7 @@ class ToolAgent(
             turns.add(m)
             for (c in m.calls) note("model -> " + c.name + " " + c.args.toString())
 
+            var roundOutText: String? = null
             val results = ArrayList<ToolResult>()
             var inThisTurn = 0
             for (call in m.calls) {
@@ -204,6 +206,16 @@ class ToolAgent(
                 if (!out.silent) steps.add(firstLine(out.text))
                 note("result " + call.name + ": " + firstLine(out.text))
                 results.add(ToolResult(call.id, call.name, text))
+                roundOutText = text
+            }
+            // Ek seedha kaam, ek hi tool, ho gaya: tool ka apna jawab hi final (dusra model call bachta hai)
+            val fc = fastCommand
+            val rot = roundOutText
+            if (fc != null && round == 0 && m.calls.size == 1 && results.size == 1 && rot != null && !hadFailure && !stop() &&
+                FastFinish.ok(m.calls[0].name, fc, rot)
+            ) {
+                note("fast-finish " + m.calls[0].name)
+                return AgentResult.Done(rot.trim(), steps)
             }
             turns.add(ToolTurn.Results(results))
         }
