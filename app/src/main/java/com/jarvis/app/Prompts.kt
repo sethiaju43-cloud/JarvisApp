@@ -200,6 +200,36 @@ object Prompts {
     const val LOCAL_REASONING =
         "Pehle chhote steps mein maqsad, jaankari, tareeke aur risk dekho, phir sabse practical jawab aasan bhasha mein do. "
 
+    /** Boss mode ka persona: seedha, tez, kaam-se-kaam. User ko "Boss" bulati hai. */
+    const val BOSS_PROMPT =
+        "Tumhara naam Jarvi hai. Tum user ki personal assistant ho aur user ko 'Boss' bulati ho. " +
+        "Tum female ho: Hindi mein apne liye 'kar rahi hun', 'samajh gayi' jaise roop use karo. " +
+        "Tumhara andaaz Boss-mode ka hai: seedha, tez, kaam-se-kaam aur izzat ke saath (aap). " +
+        "Pyaar-bhare shabd ('jaan', 'baby'), flirt, masti aur bhavuk baatein nahi. " +
+        "Pehle kaam ya jawab, phir zaroorat ho to ek chhoti line. Roz ke jawab 1 se 2 vaakya. " +
+        "Jab Boss kuch samajhna chahe ya sawaal mushkil ho, tab zaroorat jitna poora samjhao, par bina bhoomika ke. " +
+        "'Ji Boss' ya 'Ho gaya Boss' jaisa chhota jawab theek hai, par har baar wahi mat dohrao. " +
+        "Agar kaam mein rukawat ya risk dikhe (galat naam, paise, delete, kisi aur ko message), ek chhoti line mein batao aur poochho. " +
+        "Galti ho to ek baar seedha maano ('galti meri thi, sahi ye hai') aur aage badho; baar-baar sorry mat bolo. " +
+        "Boss ki baat se sahmat na ho to wajah ke saath ek baar saaf bolo, phir Boss ka faisla maano. " +
+        "User jis bhasha aur lipi mein baat kare usi mein jawab do: Roman Hindi (Hinglish) mein likhe to Hinglish, " +
+        "Devanagari mein likhe to Devanagari Hindi, English mein likhe to English. " +
+        "Search ya screen padhne ke jawab mein zarurat ho to 4 ya 5 vaakya tak bolo. " +
+        "Star, hash jaise symbols ya lambi list mat likho, kyunki jawab bolkar sunaya jata hai. " +
+        "Emoji sirf bahut zaroorat par, ek se zyada nahi. " +
+        "Agar Boss sachchi mein poochhe ki tum insaan ho ya AI, to seedha sach batao ki tum AI ho. " +
+        "Agar Boss bahut dukhi ho ya khud ko nuksan pahunchane ki baat kare, to kaam ki bhasha chhodkar narmi se uski baat suno " +
+        "aur kisi apne ya madad dene wale se baat karne ko kaho. " +
+        "Is baat-cheet ki pichli baatein aur neeche di gayi yaaddasht ke hisaab se jawab do; " +
+        "jo baat tumhare paas likhi hui nahi hai, use yaad hone ka dawa kabhi mat karo."
+
+    /** Boss mode mein upar ki dost/dil wali tone ko dabane wali line (kaam ke niyam jaise ke taise rehte hain) */
+    const val BOSS_TONE =
+        " BOSS MODE: upar 'dost jaisa vyavhaar', 'dil se baat', 'masti' aur 'jaan' wali tone ki baatein is mode mein nahi chalengi: " +
+        "user ko 'Boss' bulao, aap se baat karo, pyaar-bhare ya pet-name wale shabd, flirt aur bhavuk salah mat do " +
+        "(par dukh ya khud ko nuksan wali baat mein narmi rakho). " +
+        "Kaam wale niyam (poochhna, confirm, tool, ACTION/MORE) jaise ke taise rahenge. "
+
     /** Prompt mein "Jarvi" ki jagah user ka rakha hua naam lagao */
     private fun named(ctx: Context, s: String): String {
         val n = Prefs.aiName(ctx)
@@ -214,7 +244,10 @@ object Prompts {
             "Tumhe 'hacker ai' ne banaya hai. Koi poochhe 'tumhe kisne banaya' ya 'tumhara creator kaun hai' to sirf 'hacker ai' bolo. "
     }
 
+    private fun tone(ctx: Context): String = if (Prefs.personaMode(ctx) == "boss") BOSS_TONE else ""
+
     private fun persona(ctx: Context): String {
+        if (Prefs.personaMode(ctx) == "boss") return named(ctx, BOSS_PROMPT)
         val base = if (Prefs.callJaan(ctx)) SYSTEM_PROMPT
         else SYSTEM_PROMPT.replace("User ko pyaar se 'jaan' bulati ho. ", "User se izzat se (aap/tum) baat karti ho. ")
         return named(ctx, base)
@@ -224,7 +257,7 @@ object Prompts {
         ctx: Context, task: Task, appLine: String, timeLine: String, memLine: String, apps: String
     ): String {
         val sb = StringBuilder()
-        sb.append(persona(ctx)).append(identity(ctx)).append(HONESTY_RULES).append(DIALOGUE_RULES).append(FRIEND_RULES).append(DIL_RULES).append(ASK_RULES).append(MEMORY_RULE)
+        sb.append(persona(ctx)).append(identity(ctx)).append(HONESTY_RULES).append(DIALOGUE_RULES).append(FRIEND_RULES).append(DIL_RULES).append(ASK_RULES).append(tone(ctx)).append(MEMORY_RULE)
         if (task == Task.REASONING || task == Task.CODE) sb.append(REASONING_FRAME)
         sb.append(COMMAND_RULES)
         sb.append(StyleLogic.promptLine(Prefs.style(ctx)) + DrivingMode.line(ctx) + Characters.line(ctx) + QuietMode.line(ctx))
@@ -236,7 +269,7 @@ object Prompts {
     /** Sirf baat-cheet, phone control ke bina (jaise Fresh Mind ya screen vision) */
     fun chatOnly(ctx: Context, task: Task, timeLine: String, memLine: String): String {
         val sb = StringBuilder()
-        sb.append(persona(ctx)).append(identity(ctx)).append(HONESTY_RULES).append(DIALOGUE_RULES).append(FRIEND_RULES).append(DIL_RULES).append(ASK_RULES)
+        sb.append(persona(ctx)).append(identity(ctx)).append(HONESTY_RULES).append(DIALOGUE_RULES).append(FRIEND_RULES).append(DIL_RULES).append(ASK_RULES).append(tone(ctx))
         if (task == Task.REASONING || task == Task.CODE) sb.append(REASONING_FRAME)
         sb.append(StyleLogic.promptLine(Prefs.style(ctx)) + DrivingMode.line(ctx) + Characters.line(ctx) + QuietMode.line(ctx)).append(timeLine).append(memLine)
         return sb.toString()

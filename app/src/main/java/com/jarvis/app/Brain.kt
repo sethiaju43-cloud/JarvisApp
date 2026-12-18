@@ -467,6 +467,7 @@ object Brain {
     /** Phone ke commands, search, screen padhna, likhna, call, alarm, yaaddasht aur kai-step kaam */
     /** Jawab dene ke baad shak wali galti pakadta hai (ErrorLog mein tag SUSPECT) aur lamba link chhota karta hai */
     fun askSmart(context: Context, history: List<Pair<String, String>>): String {
+        PersonaSwitch.handle(context, history.lastOrNull { it.first == "user" }?.second ?: "")?.let { return it }
         val t0 = System.currentTimeMillis()
         val reply = askSmartPlain(context, history)
         val tookMs = System.currentTimeMillis() - t0
