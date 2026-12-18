@@ -187,6 +187,7 @@ object CommandHandler {
     private val handleLock = Any()
 
     fun handle(context: Context, raw: String): String? {
+        PersonaSwitch.handle(context, raw)?.let { return it }
         synchronized(handleLock) {
             val callCmd = CallControl.handle(context, raw)
             if (callCmd != null) {
