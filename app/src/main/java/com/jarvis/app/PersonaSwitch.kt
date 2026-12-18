@@ -3,27 +3,40 @@ package com.jarvis.app
 import android.content.Context
 
 /**
- * "boss mode on" / "girlfriend mode on" jaise chhote command se persona badalna.
- * parse() mein Android ka koi code nahi, isliye JVM test mein chalta hai.
+ * PersonaSwitch V2: "boss mode on", "boss mod on karo", "बॉस मोड ऑन", "girlfriend mode on" jaise
+ * chhote command se persona badalna. parse() mein Android ka koi code nahi, isliye JVM test mein chalta hai.
  */
 object PersonaSwitch {
-    private val BOSS = listOf("boss mode", "bos mode", "बॉस मोड", "बोस मोड")
-    private val GF = listOf(
-        "girlfriend mode", "girl friend mode", "gf mode", "friend mode", "dost mode",
-        "गर्लफ्रेंड मोड", "जीएफ मोड", "दोस्त मोड", "फ्रेंड मोड"
+    private val BOSS_W = setOf("boss", "bos", "bass", "बॉस", "बास", "बोस")
+    private val GF_W = setOf(
+        "girlfriend", "gf", "friend", "dost", "girl",
+        "गर्लफ्रेंड", "गर्लफ्रेन्ड", "जीएफ", "दोस्त", "फ्रेंड", "गर्ल"
     )
-    private val OFF = setOf("off", "band", "बंद", "hatao", "हटाओ", "hata", "हटा", "mat", "मत", "disable", "stop", "ऑफ")
-    private val ASK = setOf("kya", "क्या", "kaise", "कैसे", "kyu", "kyun", "kyon", "क्यों", "what", "how", "why")
+    private val GF_STRONG = setOf("girlfriend", "gf", "गर्लफ्रेंड", "गर्लफ्रेन्ड", "जीएफ")
+    private val MODE_W = setOf("mode", "mod", "moad", "mood", "modd", "मोड", "मॉड", "मोद", "मूड")
+    private val ON_W = setOf("on", "chalu", "chaalu", "start", "activate", "ऑन", "चालू", "शुरू")
+    private val OFF_W = setOf("off", "band", "बंद", "hatao", "हटाओ", "hata", "हटा", "disable", "stop", "ऑफ", "mat", "मत")
+    private val ASK_W = setOf("kya", "क्या", "kaise", "कैसे", "kyu", "kyun", "kyon", "क्यों", "what", "how", "why", "kaun", "कौन")
+    private val SPLIT = Regex("[^\\p{L}\\p{M}\\p{N}]+")
 
     /** "boss" / "girlfriend" / null (koi persona command nahi) */
     fun parse(textIn: String): String? {
-        val t = textIn.lowercase().trim()
-        if (t.isEmpty() || t.length > 45 || t.contains("?")) return null
-        val toks = t.split(Regex("\\s+")).toSet()
-        if (toks.any { it in ASK }) return null
-        val off = toks.any { it in OFF }
-        if (BOSS.any { t.contains(it) }) return if (off) "girlfriend" else "boss"
-        if (GF.any { t.contains(it) }) return if (off) "boss" else "girlfriend"
+        val raw = textIn.lowercase().trim()
+        if (raw.isEmpty() || raw.length > 50 || raw.contains("?")) return null
+        val toks = raw.split(SPLIT).filter { it.isNotEmpty() }
+        if (toks.isEmpty() || toks.any { it in ASK_W }) return null
+        val compact = toks.joinToString("")
+        val glued = compact.contains("bossmod") || compact.contains("बॉसमोड") || compact.contains("बॉसमॉड")
+        val hasMode = glued || toks.any { it in MODE_W }
+        val hasBoss = glued || toks.any { it in BOSS_W }
+        val hasGf = toks.any { it in GF_W }
+        val gfStrong = toks.any { it in GF_STRONG }
+        val on = toks.any { it in ON_W }
+        val off = toks.any { it in OFF_W }
+        if (hasBoss && hasMode) return if (off) "girlfriend" else "boss"
+        if (hasBoss && on && !off && toks.size <= 4) return "boss"
+        if (hasGf && hasMode) return if (off) "boss" else "girlfriend"
+        if (gfStrong && on && !off && toks.size <= 4) return "girlfriend"
         return null
     }
 
