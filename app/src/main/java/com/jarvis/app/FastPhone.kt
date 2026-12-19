@@ -366,7 +366,7 @@ object FastPhone {
             }
             if (!opened) {
                 settingsRetryable = true
-                ErrorLog.recordText(ctx, "fast-page-" + t.name, "settings page nahi khula ya label nahi dikha")
+                ErrorLog.recordText(ctx, "fast-page-" + t.name, "settings page nahi khula ya label nahi dikha. screen: " + svc.readScreenText().lineSequence().joinToString(" | ").take(200))
                 return null
             }
             var hit = pollSwitch(svc, spec.labels, 1300L)

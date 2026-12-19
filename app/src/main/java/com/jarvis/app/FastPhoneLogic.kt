@@ -161,7 +161,7 @@ object FastPhoneLogic {
         )
         FastTarget.AIRPLANE -> SettingSpec(
             listOf("airplane mode", "aeroplane mode", "flight mode"),
-            listOf("android.settings.AIRPLANE_MODE_SETTINGS")
+            listOf("android.settings.AIRPLANE_MODE_SETTINGS", "android.settings.WIRELESS_SETTINGS")
         )
         FastTarget.LOCATION -> SettingSpec(
             listOf("use location", "location services", "location"),
