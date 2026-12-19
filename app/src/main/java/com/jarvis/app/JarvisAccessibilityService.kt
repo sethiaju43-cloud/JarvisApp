@@ -508,6 +508,101 @@ class JarvisAccessibilityService : AccessibilityService() {
         }
     }
 
+    /** Screen ke hisse (chat/row/card), upar se neeche. Private app ya kuch na mile to khaali list. */
+    fun screenBlocks(): List<String> {
+        try {
+            if (isPrivateApp()) return emptyList()
+            val root = activeRoot() ?: return emptyList()
+            val list = findMainList(root)
+            val out = ArrayList<Pair<Int, String>>()
+            if (list != null) {
+                for (i in 0 until list.childCount) {
+                    val c = list.getChild(i) ?: continue
+                    if (!c.isVisibleToUser) continue
+                    val sb = StringBuilder()
+                    collectText(c, sb, 0)
+                    val txt = blockText(sb.toString())
+                    if (txt.length >= 2) {
+                        val r = Rect()
+                        c.getBoundsInScreen(r)
+                        out.add(Pair(r.top, txt))
+                    }
+                }
+            }
+            if (out.size < 2) {
+                out.clear()
+                gapBlocks(root, out)
+            }
+            out.sortBy { it.first }
+            return out.map { it.second }
+        } catch (e: Exception) {
+            return emptyList()
+        }
+    }
+
+    private fun blockText(raw: String): String =
+        raw.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.joinToString(". ")
+
+    /** Sabse bada scroll hone wala dabba (jisme kam se kam 2 rows hon) */
+    private fun findMainList(root: AccessibilityNodeInfo): AccessibilityNodeInfo? {
+        var best: AccessibilityNodeInfo? = null
+        var bestArea = 0L
+        fun walk(n: AccessibilityNodeInfo?, depth: Int) {
+            if (n == null || depth > 30) return
+            if (n.isScrollable && n.childCount >= 2 && n.isVisibleToUser) {
+                val r = Rect()
+                n.getBoundsInScreen(r)
+                val area = r.width().toLong() * r.height().toLong()
+                if (area > bestArea) {
+                    best = n
+                    bestArea = area
+                }
+            }
+            for (i in 0 until n.childCount) walk(n.getChild(i), depth + 1)
+        }
+        walk(root, 0)
+        return best
+    }
+
+    private class TextLine(val top: Int, val bottom: Int, val text: String)
+
+    /** Scroll wala dabba na mile to: text ki lines ko khali jagah (gap) se hisson mein todo */
+    private fun gapBlocks(root: AccessibilityNodeInfo, out: MutableList<Pair<Int, String>>) {
+        val lines = ArrayList<TextLine>()
+        fun walk(n: AccessibilityNodeInfo?, depth: Int) {
+            if (n == null || depth > 40 || lines.size > 400) return
+            if (!n.isVisibleToUser || n.isPassword) return
+            val t = n.text?.toString()?.trim() ?: ""
+            if (t.isNotEmpty()) {
+                val r = Rect()
+                n.getBoundsInScreen(r)
+                if (r.height() > 0) lines.add(TextLine(r.top, r.bottom, t))
+            }
+            for (i in 0 until n.childCount) walk(n.getChild(i), depth + 1)
+        }
+        walk(root, 0)
+        if (lines.isEmpty()) return
+        lines.sortBy { it.top }
+        val avg = lines.map { it.bottom - it.top }.average().toInt().coerceAtLeast(20)
+        var curTop = lines[0].top
+        var curBottom = lines[0].bottom
+        val sb = StringBuilder(lines[0].text)
+        for (i in 1 until lines.size) {
+            val l = lines[i]
+            if (l.top - curBottom > avg) {
+                out.add(Pair(curTop, sb.toString()))
+                sb.setLength(0)
+                sb.append(l.text)
+                curTop = l.top
+                curBottom = l.bottom
+            } else {
+                sb.append(". ").append(l.text)
+                if (l.bottom > curBottom) curBottom = l.bottom
+            }
+        }
+        out.add(Pair(curTop, sb.toString()))
+    }
+
     /** Quick Settings ka tile aur uski halat: on = true/false, pata nahi = null */
     class TileHit(val label: String, val on: Boolean?)
 

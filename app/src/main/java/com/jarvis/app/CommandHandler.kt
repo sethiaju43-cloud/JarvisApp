@@ -188,6 +188,8 @@ object CommandHandler {
 
     fun handle(context: Context, raw: String): String? {
         PersonaSwitch.handle(context, raw)?.let { return it }
+        PayGuard.lastUserText = raw
+        ScreenPartCommand.handle(context, raw)?.let { return it }
         synchronized(handleLock) {
             val callCmd = CallControl.handle(context, raw)
             if (callCmd != null) {
@@ -877,6 +879,7 @@ object CommandHandler {
     }
 
     private fun launchIntent(context: Context, i: Intent, okMsg: String): String {
+        PayGuard.blockMessage(i)?.let { return it }
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         Handler(Looper.getMainLooper()).post {
             try {

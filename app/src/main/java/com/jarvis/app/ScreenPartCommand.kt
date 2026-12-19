@@ -1,0 +1,104 @@
+package com.jarvis.app
+
+import android.content.Context
+
+/**
+ * "neeche wala padho", "upar wala padho", "teesra wala padho", "Ravi wala padho", "screen ke hisse batao":
+ * screen ko hisson mein todkar sirf wahi hissa bolna jo user ne manga. AI ko kuch nahi jata, sab phone par.
+ * parse() aur pick() mein Android ka koi code nahi, isliye JVM test mein chalte hain.
+ */
+object ScreenPartCommand {
+    enum class Kind { MENU, TOP, BOTTOM, MIDDLE, NTH, NAME }
+
+    class Request(val kind: Kind, val n: Int = 0, val name: String = "")
+
+    private val SPLIT = Regex("[^\\p{L}\\p{M}\\p{N}]+")
+    private val READ_W = setOf(
+        "padho", "padh", "padhna", "padhkar", "read", "sunao", "suna", "batao", "bolo",
+        "पढ़ो", "पढो", "पढ़", "पढ़ना", "पढ़कर", "सुनाओ", "बताओ", "बोलो"
+    )
+    private val PART_W = setOf("wala", "wali", "waala", "वाला", "वाली", "hissa", "hisse", "हिस्सा", "हिस्से", "part", "section")
+    private val TOP_W = setOf("upar", "uper", "ऊपर", "top", "pehla", "pehli", "पहला", "पहली", "first")
+    private val BOTTOM_W = setOf("neeche", "niche", "nichhe", "नीचे", "aakhri", "akhri", "आखिरी", "आख़िरी", "last", "antim")
+    private val MIDDLE_W = setOf("beech", "बीच", "middle", "center")
+    private val NTH = mapOf(
+        "doosra" to 2, "dusra" to 2, "doosri" to 2, "dusri" to 2, "दूसरा" to 2, "दूसरी" to 2,
+        "teesra" to 3, "tisra" to 3, "teesri" to 3, "तीसरा" to 3, "तीसरी" to 3,
+        "chautha" to 4, "chauthi" to 4, "चौथा" to 4, "चौथी" to 4,
+        "paanchva" to 5, "panchva" to 5, "paanchvi" to 5, "पांचवा" to 5, "पाँचवा" to 5, "पांचवी" to 5,
+        "chhatha" to 6, "छठा" to 6, "छठी" to 6
+    )
+    private val MENU_NOUN = setOf("hisse", "hissa", "हिस्से", "हिस्सा", "sections", "parts")
+    private val MENU_ASK = setOf("batao", "dikhao", "ginao", "kitne", "list", "बताओ", "दिखाओ", "गिनाओ", "कितने")
+    private val FILLER = setOf(
+        "screen", "ka", "ki", "ke", "ko", "ye", "yeh", "is", "us", "usko", "isko", "mera", "meri", "mere",
+        "zara", "please", "pls", "ek", "chat", "message", "msg", "batchit", "baat", "par", "pe",
+        "पर", "का", "की", "के", "को", "ये", "यह", "स्क्रीन", "चैट", "मैसेज"
+    )
+
+    fun parse(textIn: String): Request? {
+        val raw = textIn.lowercase().trim()
+        if (raw.isEmpty() || raw.length > 60) return null
+        val toks = raw.split(SPLIT).filter { it.isNotEmpty() }
+        if (toks.isEmpty()) return null
+        if (toks.any { it in MENU_NOUN } && toks.any { it in MENU_ASK }) return Request(Kind.MENU)
+        if (raw.contains("?")) return null
+        if (!toks.any { it in READ_W } || !toks.any { it in PART_W }) return null
+        if (toks.any { it in TOP_W }) return Request(Kind.TOP)
+        if (toks.any { it in BOTTOM_W }) return Request(Kind.BOTTOM)
+        if (toks.any { it in MIDDLE_W }) return Request(Kind.MIDDLE)
+        for (t in toks) {
+            val n = NTH[t]
+            if (n != null) return Request(Kind.NTH, n)
+        }
+        for (t in toks) {
+            if (t.length == 1 && t[0] in '1'..'9') return Request(Kind.NTH, t.toInt())
+        }
+        val name = toks.filter { it !in READ_W && it !in PART_W && it !in FILLER }.joinToString(" ")
+        return if (name.length >= 2) Request(Kind.NAME, 0, name) else null
+    }
+
+    private fun short(s: String): String = if (s.length > 40) s.take(40) + "..." else s
+
+    private fun say(label: String, i: Int, n: Int, text: String): String {
+        val t = if (text.length > 900) text.take(900) + "..." else text
+        return label + " (" + n + " mein se " + (i + 1) + "): " + t
+    }
+
+    /** Hisson ki list se sahi hissa chuno. null = is naam ka hissa nahi mila (baaki kaam purane tareeke se chale) */
+    fun pick(req: Request, blocks: List<String>): String? {
+        val n = blocks.size
+        if (n == 0) return null
+        return when (req.kind) {
+            Kind.MENU -> {
+                val sb = StringBuilder("Screen par " + n + " hisse hain: ")
+                for ((i, b) in blocks.withIndex()) {
+                    if (i >= 8) break
+                    sb.append(i + 1).append(") ").append(short(b)).append("; ")
+                }
+                sb.append("Kaunsa padhun? 'upar wala', 'neeche wala' ya 'teesra wala' bolo.")
+                sb.toString()
+            }
+            Kind.TOP -> say("Upar wala", 0, n, blocks[0])
+            Kind.BOTTOM -> say("Neeche wala", n - 1, n, blocks[n - 1])
+            Kind.MIDDLE -> say("Beech wala", n / 2, n, blocks[n / 2])
+            Kind.NTH -> if (req.n > n) "Sirf " + n + " hisse hain." else say("Hissa " + req.n, req.n - 1, n, blocks[req.n - 1])
+            Kind.NAME -> {
+                val q = req.name.lowercase()
+                val idx = blocks.indexOfFirst { it.lowercase().contains(q) }
+                if (idx < 0) null else say(req.name + " wala", idx, n, blocks[idx])
+            }
+        }
+    }
+
+    /** Command ho to screen ka hissa bolkar jawab, nahi to null */
+    fun handle(ctx: Context, textIn: String): String? {
+        val req = parse(textIn) ?: return null
+        val svc = JarvisAccessibilityService.instance
+            ?: return "Screen padhne ke liye Settings mein Jarvis ka Accessibility ON karna padega."
+        if (svc.isPrivateApp()) return "Ye private app hai (bank, UPI, message ya password), iski screen nahi padh sakti."
+        val blocks = svc.screenBlocks()
+        if (blocks.isEmpty()) return if (req.kind == Kind.NAME) null else "Screen par padhne layak koi hissa nahi mila."
+        return pick(req, blocks)
+    }
+}
