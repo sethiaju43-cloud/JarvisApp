@@ -117,6 +117,21 @@ object FastPhone {
         }
     }
 
+    // Settings page ka raasta kisi setting ke liye abhi fail hua ho to kuch der seedha tile (har baar dobara page try nahi)
+    private fun pageFailKey(t: FastTarget): String = "pagefail_" + t.name
+
+    private fun pageRecentlyFailed(ctx: Context, t: FastTarget): Boolean {
+        val at = try { Prefs.str(ctx, pageFailKey(t), "0").toLongOrNull() ?: 0L } catch (e: Exception) { 0L }
+        return at > 0L && System.currentTimeMillis() - at < 30 * 60 * 1000L
+    }
+
+    private fun markPage(ctx: Context, t: FastTarget, ok: Boolean) {
+        try {
+            Prefs.setStr(ctx, pageFailKey(t), if (ok) "0" else System.currentTimeMillis().toString())
+        } catch (e: Exception) {
+        }
+    }
+
     private fun word(on: Boolean): String = if (on) "ON" else "OFF"
 
     private fun execute(ctx: Context, cmd: FastCmd): String {
@@ -133,9 +148,10 @@ object FastPhone {
         if (d != null) return d
         // 1) Settings ka sahi page kholkar switch dabana (Maya jaisa), 2) na ho paye to Quick Settings tile
         val spec = FastPhoneLogic.specFor(t)
-        if (spec != null) {
+        if (spec != null && !pageRecentlyFailed(ctx, t)) {
             val r = viaSettingsPage(ctx, t, want, spec)
-            if (r != null) return r
+            if (r != null) { markPage(ctx, t, true); return r }
+            markPage(ctx, t, false)
         }
         return viaTile(ctx, t, want)
     }

@@ -630,11 +630,20 @@ class JarvisAccessibilityService : AccessibilityService() {
         return true
     }
 
+    /** Click na chale to usi jagah par seedha ungli se tap */
+    private fun tapNodeCenter(n: AccessibilityNodeInfo): Boolean {
+        val r = Rect()
+        n.getBoundsInScreen(r)
+        if (r.width() <= 0 || r.height() <= 0) return false
+        tapAt(r.exactCenterX(), r.exactCenterY())
+        return true
+    }
+
     /** Label wali row ka switch dabao. true = dab gaya */
     fun clickSwitch(names: List<String>): Boolean {
         try {
             val sw = switchFor(names) ?: return false
-            return clickNodeOrParent(sw)
+            return clickNodeOrParent(sw) || tapNodeCenter(sw)
         } catch (e: Exception) {
             return false
         }
