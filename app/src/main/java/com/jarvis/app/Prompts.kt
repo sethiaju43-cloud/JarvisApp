@@ -267,6 +267,17 @@ object Prompts {
     }
 
     /** Sirf baat-cheet, phone control ke bina (jaise Fresh Mind ya screen vision) */
+    /**
+     * Tool-mode ka chhota dimag: persona + naam + sach + poochhne ka niyam + style/mode.
+     * Baat-cheet, dost aur dil ke lambe niyam aur purana ACTION/MORE protocol nahi: har tool-round par ye sab bhejna bhaari padta tha.
+     */
+    fun toolOnly(ctx: Context, timeLine: String, memLine: String): String {
+        val sb = StringBuilder()
+        sb.append(persona(ctx)).append(identity(ctx)).append(HONESTY_RULES).append(ASK_RULES).append(tone(ctx))
+        sb.append(StyleLogic.promptLine(Prefs.style(ctx)) + DrivingMode.line(ctx) + Characters.line(ctx) + QuietMode.line(ctx)).append(timeLine).append(memLine)
+        return sb.toString()
+    }
+
     fun chatOnly(ctx: Context, task: Task, timeLine: String, memLine: String): String {
         val sb = StringBuilder()
         sb.append(persona(ctx)).append(identity(ctx)).append(HONESTY_RULES).append(DIALOGUE_RULES).append(FRIEND_RULES).append(DIL_RULES).append(ASK_RULES).append(tone(ctx))

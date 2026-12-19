@@ -29,7 +29,7 @@ object ToolBrain {
         if (lastTrace.isBlank()) "Abhi tak tool-mode ka koi kaam nahi hua." else "Pichla tool-mode trace:\n" + lastTrace
 
     fun system(ctx: Context, timeLine: String, memLine: String): String =
-        Prompts.chatOnly(ctx, Task.CHAT, timeLine, memLine) + ToolPrompt.RULES
+        Prompts.toolOnly(ctx, timeLine, memLine) + ToolPrompt.RULES
 
     /** null = tool path use nahi ho sakta (koi online provider nahi), Brain purane tareeke se chale */
     fun run(ctx: Context, history: List<Pair<String, String>>, system: String, stop: () -> Boolean, command: String = ""): AgentResult? {
