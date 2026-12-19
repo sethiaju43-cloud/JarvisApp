@@ -371,6 +371,7 @@ object FastPhone {
                 return t.label + " pehle se " + word(want) + " hai 👍"
             }
             if (!svc.clickSwitch(spec.labels)) {
+                ErrorLog.recordText(ctx, "fast-click-page-" + t.name, "switch mila (checked=" + hit.checked + ") par dab nahi paaya. screen: " + svc.readScreenText().replace("\n", " | ").take(200))
                 backN(svc, depth + 1)
                 return null
             }
@@ -531,6 +532,7 @@ object FastPhone {
         CommandHandler.petHidden(true)
         try {
             svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS)
+            waitAnyTile(svc)
             val hit = findTileAcrossPages(ctx, svc, t)
             if (hit == null) {
                 ErrorLog.recordText(ctx, "fast-miss-" + t.name, "tile kisi page par nahi mila. screen: " + svc.readScreenText().replace("\n", " | ").take(200))
