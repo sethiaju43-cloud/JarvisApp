@@ -3,12 +3,13 @@ package com.jarvis.app
 import android.content.Context
 
 /**
- * "neeche wala padho", "upar wala padho", "teesra wala padho", "Ravi wala padho", "screen ke hisse batao":
- * screen ko hisson mein todkar sirf wahi hissa bolna jo user ne manga. AI ko kuch nahi jata, sab phone par.
- * parse() aur pick() mein Android ka koi code nahi, isliye JVM test mein chalte hain.
+ * Screen ko hisson mein todkar sirf wahi hissa bolna jo user ne manga. AI ko kuch nahi jata, sab phone par.
+ *   "neeche wala padho", "upar wala padho", "teesra wala padho", "Ravi wala padho", "screen ke hisse batao"
+ *   "yahan padho" / "jahan khade ho wahan padho" (Jarvi ke pair pointer), "yahan se neeche padho"
+ * parse(), pick() aur indexAt() mein Android ka koi code nahi, isliye JVM test mein chalte hain.
  */
 object ScreenPartCommand {
-    enum class Kind { MENU, TOP, BOTTOM, MIDDLE, NTH, NAME }
+    enum class Kind { MENU, TOP, BOTTOM, MIDDLE, NTH, NAME, HERE, HERE_DOWN }
 
     class Request(val kind: Kind, val n: Int = 0, val name: String = "")
 
@@ -36,12 +37,26 @@ object ScreenPartCommand {
         "पर", "का", "की", "के", "को", "ये", "यह", "स्क्रीन", "चैट", "मैसेज"
     )
 
+    // "yahan padho": Jarvi ke pair jahan khade hain
+    private val HERE_W = setOf(
+        "yahan", "yaha", "yahaan", "jahan", "jaha", "jahaan", "wahan", "khade", "khadi",
+        "यहाँ", "यहां", "यहा", "जहाँ", "जहां", "वहां", "वहाँ", "खड़े", "खड़ी"
+    )
+    private val HERE_READ = setOf(
+        "padho", "padh", "padhna", "padhkar", "read", "sunao", "suna", "likha",
+        "पढ़ो", "पढो", "पढ़", "पढ़ना", "पढ़कर", "सुनाओ", "लिखा"
+    )
+    private val DOWN_W = setOf("neeche", "niche", "nichhe", "नीचे", "aage", "आगे", "baaki", "बाकी")
+
     fun parse(textIn: String): Request? {
         val raw = textIn.lowercase().trim()
         if (raw.isEmpty() || raw.length > 60) return null
         val toks = raw.split(SPLIT).filter { it.isNotEmpty() }
         if (toks.isEmpty()) return null
         if (toks.any { it in MENU_NOUN } && toks.any { it in MENU_ASK }) return Request(Kind.MENU)
+        if (toks.any { it in HERE_W } && toks.any { it in HERE_READ }) {
+            return if (toks.any { it in DOWN_W }) Request(Kind.HERE_DOWN) else Request(Kind.HERE)
+        }
         if (raw.contains("?")) return null
         if (!toks.any { it in READ_W } || !toks.any { it in PART_W }) return null
         if (toks.any { it in TOP_W }) return Request(Kind.TOP)
@@ -63,6 +78,26 @@ object ScreenPartCommand {
     private fun say(label: String, i: Int, n: Int, text: String): String {
         val t = if (text.length > 900) text.take(900) + "..." else text
         return label + " (" + n + " mein se " + (i + 1) + "): " + t
+    }
+
+    /** Pointer (y) ke neeche kaun sa hissa: jo y ko cover kare, warna sabse paas wala (bahut door ho to -1) */
+    fun indexAt(tops: List<Int>, bottoms: List<Int>, y: Int): Int {
+        if (tops.isEmpty() || tops.size != bottoms.size) return -1
+        for (i in tops.indices) {
+            if (y >= tops[i] && y <= bottoms[i]) return i
+        }
+        var best = -1
+        var bestD = Int.MAX_VALUE
+        for (i in tops.indices) {
+            val d = if (y < tops[i]) tops[i] - y else y - bottoms[i]
+            if (d < bestD) {
+                bestD = d
+                best = i
+            }
+        }
+        if (best < 0) return -1
+        val h = bottoms[best] - tops[best]
+        return if (bestD <= maxOf(h, 80)) best else -1
     }
 
     /** Hisson ki list se sahi hissa chuno. null = is naam ka hissa nahi mila (baaki kaam purane tareeke se chale) */
@@ -88,7 +123,29 @@ object ScreenPartCommand {
                 val idx = blocks.indexOfFirst { it.lowercase().contains(q) }
                 if (idx < 0) null else say(req.name + " wala", idx, n, blocks[idx])
             }
+            Kind.HERE, Kind.HERE_DOWN -> null
         }
+    }
+
+    private const val PRIVATE_MSG = "Ye private app hai (bank, UPI, message ya password), iski screen nahi padh sakti."
+
+    /** Jarvi jahan khadi hai wahan ka hissa (ya wahan se neeche tak) */
+    private fun readHere(svc: JarvisAccessibilityService, down: Boolean): String {
+        if (svc.isPrivateApp()) return PRIVATE_MSG
+        val pt = FloatingService.feetPoint() ?: return "Jarvi screen par dikh nahi rahi, isliye pata nahi kahan khadi hai."
+        FloatingService.freezeWalk()
+        val rows = svc.screenRows()
+        if (rows.isEmpty()) return "Yahan padhne layak text nahi mila."
+        val idx = indexAt(rows.map { it.top }, rows.map { it.bottom }, pt.second + 6)
+        if (idx < 0) return "Yahan padhne layak text nahi mila."
+        if (!down) return say("Yahan", idx, rows.size, rows[idx].text)
+        val sb = StringBuilder()
+        for (i in idx until rows.size) {
+            if (sb.length > 900) break
+            if (sb.isNotEmpty()) sb.append(". ")
+            sb.append(rows[i].text)
+        }
+        return say("Yahan se neeche", idx, rows.size, sb.toString())
     }
 
     /** Command ho to screen ka hissa bolkar jawab, nahi to null */
@@ -96,7 +153,8 @@ object ScreenPartCommand {
         val req = parse(textIn) ?: return null
         val svc = JarvisAccessibilityService.instance
             ?: return "Screen padhne ke liye Settings mein Jarvis ka Accessibility ON karna padega."
-        if (svc.isPrivateApp()) return "Ye private app hai (bank, UPI, message ya password), iski screen nahi padh sakti."
+        if (svc.isPrivateApp()) return PRIVATE_MSG
+        if (req.kind == Kind.HERE || req.kind == Kind.HERE_DOWN) return readHere(svc, req.kind == Kind.HERE_DOWN)
         val blocks = svc.screenBlocks()
         if (blocks.isEmpty()) return if (req.kind == Kind.NAME) null else "Screen par padhne layak koi hissa nahi mila."
         return pick(req, blocks)

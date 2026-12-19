@@ -42,6 +42,23 @@ class FloatingService : Service() {
     companion object {
         var instance: FloatingService? = null
 
+        /** Jarvi ke pair screen par kahan hain (pixel): x = beech, y = pair ka tal. null = Jarvi dikh nahi rahi. */
+        fun feetPoint(): Pair<Int, Int>? {
+            val s = instance ?: return null
+            val v = s.floatView ?: return null
+            if (v.visibility != View.VISIBLE || !v.isShown) return null
+            val box = v.findViewById<View>(R.id.petBox) ?: return null
+            val loc = IntArray(2)
+            box.getLocationOnScreen(loc)
+            return Pair(loc[0] + box.width / 2, loc[1] + box.height)
+        }
+
+        /** "yahan padho" ke waqt Jarvi ko ek jagah rok do (random chalna band) */
+        fun freezeWalk() {
+            val s = instance ?: return
+            s.handler.post { s.walkAnim?.cancel() }
+        }
+
         /** Screenshot ke waqt Jarvi ko chhupana taaki wo button ko na dhake */
         fun hideForShot(hide: Boolean) {
             val s = instance ?: return

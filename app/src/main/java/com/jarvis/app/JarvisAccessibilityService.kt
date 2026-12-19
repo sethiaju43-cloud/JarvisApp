@@ -508,6 +508,77 @@ class JarvisAccessibilityService : AccessibilityService() {
         }
     }
 
+    /** Screen ka ek hissa, apni jagah (upar/neeche pixel) ke saath */
+    class ScreenRow(val top: Int, val bottom: Int, val text: String)
+
+    /** Screen ke hisse jagah ke saath, upar se neeche. Private app ya kuch na mile to khaali list. */
+    fun screenRows(): List<ScreenRow> {
+        try {
+            if (isPrivateApp()) return emptyList()
+            val root = activeRoot() ?: return emptyList()
+            val list = findMainList(root)
+            val out = ArrayList<ScreenRow>()
+            if (list != null) {
+                for (i in 0 until list.childCount) {
+                    val c = list.getChild(i) ?: continue
+                    if (!c.isVisibleToUser) continue
+                    val sb = StringBuilder()
+                    collectText(c, sb, 0)
+                    val txt = blockText(sb.toString())
+                    if (txt.length >= 2) {
+                        val r = Rect()
+                        c.getBoundsInScreen(r)
+                        out.add(ScreenRow(r.top, r.bottom, txt))
+                    }
+                }
+            }
+            if (out.size < 2) {
+                out.clear()
+                gapRows(root, out)
+            }
+            out.sortBy { it.top }
+            return out
+        } catch (e: Exception) {
+            return emptyList()
+        }
+    }
+
+    private fun gapRows(root: AccessibilityNodeInfo, out: MutableList<ScreenRow>) {
+        val lines = ArrayList<TextLine>()
+        fun walk(n: AccessibilityNodeInfo?, depth: Int) {
+            if (n == null || depth > 40 || lines.size > 400) return
+            if (!n.isVisibleToUser || n.isPassword) return
+            val t = n.text?.toString()?.trim() ?: ""
+            if (t.isNotEmpty()) {
+                val r = Rect()
+                n.getBoundsInScreen(r)
+                if (r.height() > 0) lines.add(TextLine(r.top, r.bottom, t))
+            }
+            for (i in 0 until n.childCount) walk(n.getChild(i), depth + 1)
+        }
+        walk(root, 0)
+        if (lines.isEmpty()) return
+        lines.sortBy { it.top }
+        val avg = lines.map { it.bottom - it.top }.average().toInt().coerceAtLeast(20)
+        var curTop = lines[0].top
+        var curBottom = lines[0].bottom
+        val sb = StringBuilder(lines[0].text)
+        for (i in 1 until lines.size) {
+            val l = lines[i]
+            if (l.top - curBottom > avg) {
+                out.add(ScreenRow(curTop, curBottom, sb.toString()))
+                sb.setLength(0)
+                sb.append(l.text)
+                curTop = l.top
+                curBottom = l.bottom
+            } else {
+                sb.append(". ").append(l.text)
+                if (l.bottom > curBottom) curBottom = l.bottom
+            }
+        }
+        out.add(ScreenRow(curTop, curBottom, sb.toString()))
+    }
+
     /** Screen ke hisse (chat/row/card), upar se neeche. Private app ya kuch na mile to khaali list. */
     fun screenBlocks(): List<String> {
         try {
