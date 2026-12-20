@@ -187,6 +187,7 @@ object CommandHandler {
     private val handleLock = Any()
 
     fun handle(context: Context, raw: String): String? {
+        if (NegationGuard.blocks(raw)) return NegationGuard.REPLY
         PersonaSwitch.handle(context, raw)?.let { return it }
         PayGuard.lastUserText = raw
         ScreenPartCommand.handle(context, raw)?.let { return it }

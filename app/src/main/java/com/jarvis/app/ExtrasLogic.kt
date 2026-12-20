@@ -134,7 +134,7 @@ enum class CallKind { ANSWER, DECLINE }
 
 object CallLogic {
     private val ANSWER = setOf("uthao", "utha", "uthalo", "उठाओ", "उठा", "उठालो", "receive", "answer", "accept", "रिसीव", "उठाइए")
-    private val DECLINE = setOf("kaato", "kato", "काटो", "काट", "reject", "decline", "cut", "कट", "band", "बंद", "end", "रिजेक्ट")
+    private val DECLINE = setOf("kaat", "kat", "disconnect", "hangup", "kaato", "kato", "काटो", "काट", "reject", "decline", "cut", "कट", "band", "बंद", "end", "रिजेक्ट")
 
     fun parse(text: String): CallKind? {
         val raw = text.substringBefore("\n\n[").trim()
