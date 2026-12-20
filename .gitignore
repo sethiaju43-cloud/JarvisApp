@@ -17,3 +17,7 @@
 *.aab
 *.jks
 *.keystore
+
+# Patch ki files (sirf phone par chalane ke liye, GitHub par nahi)
+apply_*.sh
+jarvis_*.zip
