@@ -217,7 +217,7 @@ class Avatar3DActivity : AppCompatActivity(), AvatarSpeech.Listener {
     private fun resetModel() {
         Avatar3DSlots.file(this, slot).delete()
         showSlot()
-        UiKit.toast(this, if (slot == 1) "Default character wapas aa gaya." else "Character 2 ka VRM hata diya.")
+        UiKit.toast(this, "Character $slot ka VRM hata diya.")
     }
 
     // ---------- page ko saaman dena (internet nahi) ----------
