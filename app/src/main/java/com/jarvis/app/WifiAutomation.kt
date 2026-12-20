@@ -128,7 +128,7 @@ object WifiAutomation {
 
     /** switch ON karte waqt: location ki ijazat maango, aur naam/kaam khali ho to poochho */
     fun onEnabled(a: Activity) {
-        if (!hasLocation(a)) ActivityCompat.requestPermissions(a, arrayOf(Manifest.permission.ACCESS_FINE_LOCATION), 7301)
+        if (!hasLocation(a)) ActivityCompat.requestPermissions(a, arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), 7301)
         if (Prefs.str(a, "autowifi_ssid", "").isBlank() || Prefs.str(a, "autowifi_sentence", "").isBlank()) showEditor(a)
     }
 
