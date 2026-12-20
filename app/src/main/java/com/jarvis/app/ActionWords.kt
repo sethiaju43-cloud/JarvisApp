@@ -17,6 +17,6 @@ object ActionWords {
 
     fun any(text: String): Boolean {
         val t = text.lowercase()
-        return words.any { t.contains(it) }
+        return words.any { t.contains(it) } || ActionWordsMore.any(t)
     }
 }
