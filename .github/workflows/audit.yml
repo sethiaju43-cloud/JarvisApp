@@ -1,0 +1,39 @@
+name: Audit
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: 8.7
+      - name: Folder
+        run: mkdir -p audit
+      - name: Android Lint
+        continue-on-error: true
+        run: bash .github/gradle-retry.sh lintDebug
+      - name: detekt
+        continue-on-error: true
+        run: |
+          curl -sSL -o detekt.jar https://github.com/detekt/detekt/releases/download/v1.23.6/detekt-cli-1.23.6-all.jar
+          java -jar detekt.jar --input app/src/main/java --report txt:audit/detekt.txt --report html:audit/detekt.html
+      - name: Copy-paste (jscpd)
+        continue-on-error: true
+        run: npx --yes jscpd app/src/main/java -l 12 -k 90 --similarity=0.85 > audit/jscpd.txt 2>&1
+      - name: Report upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Audit-Report
+          path: |
+            audit/
+            app/build/reports/lint*
+          if-no-files-found: ignore
