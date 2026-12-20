@@ -15,6 +15,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Poora-pan check (adhoori cheez ho to build ruk jaaye)
+        run: bash .github/check-complete.sh
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -32,11 +35,10 @@ jobs:
         with:
           gradle-version: 8.7
 
-      # Pehle unit tests. Fail hone par bhi aage badhte hain (APK phir bhi banegi),
-      # par neeche ke summary mein saaf dikhega ki tests pass hue ya fail.
+      # Pehle unit tests. Test fail hua to build yahin ruk jaati hai (APK nahi banti),
+      # aur neeche summary mein saaf likha aata hai ki tests fail hue.
       - name: Unit tests
         id: tests
-        continue-on-error: true
         run: bash .github/gradle-retry.sh testDebugUnitTest
 
       - name: Test report upload
@@ -72,7 +74,7 @@ jobs:
               ;;
             failure)
               echo "### Unit tests: FAIL - Test-Report artifact dekho" >> "$GITHUB_STEP_SUMMARY"
-              echo "::warning title=Unit tests FAIL::Kuch tests fail hue. Test-Report artifact dekho. APK phir bhi bani hai."
+              echo "::warning title=Unit tests FAIL::Kuch tests fail hue. Test-Report artifact dekho. APK nahi banayi gayi."
               ;;
             *)
               echo "### Unit tests: chale hi nahi" >> "$GITHUB_STEP_SUMMARY"
