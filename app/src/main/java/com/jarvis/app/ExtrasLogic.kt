@@ -15,7 +15,7 @@ class YtCmd(val kind: YtKind, val query: String = "", val secs: Int = 0)
 object YouTubeLogic {
 
     private val YT = setOf("youtube", "यूट्यूब", "यूटयूब", "युटुब", "यूट्युब", "यूटूब", "utube", "yt")
-    private val PLAY = setOf("play", "प्ले", "chalao", "चलाओ", "chala", "चला", "bajao", "बजाओ", "baja", "sunao", "सुनाओ", "suna", "सुना")
+    private val PLAY = setOf("lagao", "laga", "lagana", "lagado", "लगाओ", "लगा", "play", "प्ले", "chalao", "चलाओ", "chala", "चला", "bajao", "बजाओ", "baja", "sunao", "सुनाओ", "suna", "सुना")
     private val SEARCH = setOf("search", "सर्च", "serch", "dhundo", "ढूंढो", "dhundh", "dikhao", "दिखाओ")
     private val NEG = setOf("nahi", "nahin", "नहीं", "nhi", "kyun", "kyon", "क्यों", "kaise", "कैसे", "hua", "हुआ", "kya", "क्या")
     private val VIDEOISH = setOf("video", "वीडियो", "gaana", "गाना", "gana", "song", "songs", "gaane", "गाने", "reel")
@@ -24,7 +24,7 @@ object YouTubeLogic {
     private val MIN_UNITS = setOf("minute", "minutes", "min", "मिनट")
     private val AD = setOf("ad", "ads", "add", "ऐड", "एड", "विज्ञापन", "vigyapan")
     private val DROP = setOf(
-        "youtube", "यूट्यूब", "यूटयूब", "युटुब", "यूट्युब", "यूटूब", "utube", "yt",
+        "youtube", "यूट्यूब", "यूटयूब", "युटुब", "यूट्युब", "यूटूब", "utube", "yt", "lagao", "laga", "lagana", "lagado", "लगाओ", "लगा",
         "में", "मैं", "mein", "me", "par", "पर", "pe", "ka", "ki", "ke", "का", "की", "के", "को", "ko", "se", "से",
         "search", "सर्च", "serch", "karke", "करके", "kar", "करो", "karo", "kro", "kijiye", "कीजिए", "aur", "और", "phir", "फिर",
         "usko", "उसको", "isko", "इसको", "use", "play", "प्ले", "chalao", "चलाओ", "chala", "चला", "bajao", "बजाओ", "baja",

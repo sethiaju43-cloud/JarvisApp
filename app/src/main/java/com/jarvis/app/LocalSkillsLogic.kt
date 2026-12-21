@@ -173,8 +173,8 @@ object LocalSkillsLogic {
 
     // ---------- Ringer ----------
     private val ringerVibrate = Regex("(?<![a-z])vibrat(?:e|ion)(?:\\s+mode)?(?![a-z])", I)
-    private val ringerSilent = Regex("silent\\s+mode|(?<![a-z])ringer\\s+(?:off|silent)", I)
-    private val ringerNormal = Regex("normal\\s+mode|general\\s+mode|sound\\s+mode\\s+(?:on|chalu)|ringer\\s+(?:on|chalu)", I)
+    private val ringerSilent = Regex("silent\\s+mode|(?<![a-z])silent\\s+(?:kar|par|pe|me|mein|rakh|on|chalu|lagao)|(?<![a-z])ringer\\s+(?:off|silent)", I)
+    private val ringerNormal = Regex("normal\\s+mode|general\\s+mode|sound\\s+mode\\s+(?:on|chalu)|ringer\\s+(?:on|chalu|normal)", I)
 
     // ---------- Clipboard ----------
     private val clipRead = Regex("clipboard\\s+(?:mein\\s+)?(?:kya|padho|dikhao|batao)|copy\\s+kiya\\s+hua\\s+(?:padho|dikhao|batao)|kya\\s+copy\\s+kiya", I)

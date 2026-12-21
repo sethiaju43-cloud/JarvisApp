@@ -524,7 +524,7 @@ object Brain {
     // Sirf wahi aam kaam jinka matlab rules se saaf hota hai. Gaana/photo/screen-tap AI ke paas hi jaate hain.
     private val ruleOkPrefixes = listOf(
         "ACTION: FLASH", "ACTION: VOLUME", "ACTION: SETTINGS", "ACTION: BATTERY", "ACTION: NOTIFICATIONS",
-        "ACTION: LOCK", "ACTION: SCREENSHOT", "ACTION: ALARM", "ACTION: TIMER", "ACTION: CALL"
+        "ACTION: LOCK", "ACTION: SCREENSHOT", "ACTION: ALARM", "ACTION: TIMER", "ACTION: CALL", "ACTION: PHOTO", "ACTION: SELFIE"
     )
 
     // Sawaal jaisa ya screen par tap/likhne jaisa lage to rules mat lagao, AI samjhe
@@ -661,6 +661,7 @@ object Brain {
         // TOOLS-P14: health check (bina API ke)
         if (DoctorLogic.isCommand(userText)) return Doctor.report(context)
         if (NegationGuard.blocks(userText)) return NegationGuard.REPLY
+        DeviceInfo.handle(context, userText)?.let { noteLocal(context, userText, it); return it }
 
         // PHONE-SCAN: phone scan / virus check / sudhaar / meri galti / error batao (bina API ke, sirf padhta hai)
         val scanReply = PhoneScan.handle(context, userText)

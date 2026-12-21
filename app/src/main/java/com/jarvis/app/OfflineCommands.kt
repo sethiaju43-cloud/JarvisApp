@@ -128,13 +128,16 @@ object OfflineCommands {
         }
 
         // ---- Camera ----
-        if (has("selfie")) return "ACTION: SELFIE"
+        if (has("selfie") && hasWord("le", "lo", "kheench", "kheencho", "khencho", "click", "capture", "khicho", "lena", "lelo", "khichna") &&
+            !has("dekh", "gallery", "bhej", "send", "share", "wali", "wala")
+        ) return "ACTION: SELFIE"
         if (has("photo") && hasWord("le", "lo", "kheench", "kheencho", "khencho", "click", "capture", "khicho") &&
             !has("dekh", "gallery", "bhej")
         ) return "ACTION: PHOTO"
 
+        CallPhrase.parse(t)?.let { return it }
         // ---- Call ----
-        if (hasWord("call", "dial", "कॉल") && !has("missed", "history", "record", "video", "log")) {
+        if (hasWord("call", "dial", "कॉल") && !has("missed", "history", "record", "video", "log") && !hasWord("mute", "speaker", "hold", "merge", "swap")) {
             val digits = t.filter { it.isDigit() }
             if (digits.length >= 6) return "ACTION: CALL $digits"
             val name = words.filter { it !in callStop }.joinToString(" ").trim()
