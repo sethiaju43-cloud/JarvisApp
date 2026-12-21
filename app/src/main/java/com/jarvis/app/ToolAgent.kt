@@ -113,10 +113,11 @@ class ToolAgent(
         val steps = ArrayList<String>()
         val seen = HashMap<String, Int>()
         var executed = 0
+        val agentT0 = System.currentTimeMillis()
 
         for (round in 0 until maxRounds) {
             if (stop()) return AgentResult.Done("Ruk gayi 🛑", steps)
-            note("round " + (round + 1))
+            note("round " + (round + 1) + " (" + (System.currentTimeMillis() - agentT0) / 1000 + "s)")
             val tools = ArrayList<ToolSpec>()
             for (n in offered) {
                 val s = ToolRegistry.get(n)

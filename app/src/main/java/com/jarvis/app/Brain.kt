@@ -836,7 +836,7 @@ object Brain {
                     noteLocal(context, userText, ran)
                     return ran
                 }
-                val shown = if (tt.isBlank()) "Jawab khali aaya, pakka nahi ki kaam hua \uD83D\uDC40 Screen ek baar dekh lo." else tt
+                val shown = if (tt.isBlank()) "Jawab khali aaya, pakka nahi ki kaam hua \uD83D\uDC40 Screen ek baar dekh lo." else if (tres.steps.isEmpty()) ReplyGuard.guard(userText, tt) else tt
                 noteLocal(context, userText, shown)
                 return shown
             } else if (tres is AgentResult.NeedConfirm) {
