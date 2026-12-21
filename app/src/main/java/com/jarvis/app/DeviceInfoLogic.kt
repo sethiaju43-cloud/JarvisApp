@@ -24,7 +24,7 @@ object DeviceInfoLogic {
         fun has(vararg w: String): Boolean = w.any { it in tk }
         val ask = tk.any { it in ASK }
         if (has("storage", "space", "jagah", "jagha", "स्टोरेज") && ask) return InfoKind.STORAGE
-        if (has("ram", "रैम") && ask) return InfoKind.RAM
+        if (has("ram", "रैम", "रेम", "रैम्", "रेम्") && ask) return InfoKind.RAM
         if (has("model") && has("phone", "mobile", "mera", "meri", "फोन")) return InfoKind.MODEL
         if (has("android") && has("version", "वर्जन")) return InfoKind.MODEL
         return null
