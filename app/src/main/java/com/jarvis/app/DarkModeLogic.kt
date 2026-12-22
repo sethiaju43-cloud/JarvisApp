@@ -7,7 +7,7 @@ package com.jarvis.app
 object DarkModeLogic {
     private val DARK = setOf("dark", "डार्क", "black", "ब्लैक", "darkmode")
     private val LIGHT = setOf("light", "लाइट")
-    private val MODE = setOf("mode", "मोड", "theme", "थीम", "thim", "tham")
+    private val MODE = setOf("mode", "मोड", "मॉड", "theme", "थीम", "thim", "tham")
     private val BLOCK = setOf(
         "kaise", "kyun", "kyon", "why", "how", "kab", "when", "hota", "hoti", "hote", "matlab", "meaning",
         "what", "batao", "bata", "banao", "design", "wallpaper"
