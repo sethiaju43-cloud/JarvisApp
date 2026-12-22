@@ -102,7 +102,8 @@ class FastPhoneLogicTest {
         check("volume mute karo", FastTarget.VOLUME, FastAction.OFF)
         check("volume kam karo", FastTarget.VOLUME, FastAction.DOWN)
         check("volume zyada karo", FastTarget.VOLUME, FastAction.UP)
-        for (q in listOf("night light on karo", "light mode on karo", "volume", "light kitni hai")) assertNull(q, FastPhoneLogic.parse(q))
+        for (q in listOf("night light on karo", "volume", "light kitni hai")) assertNull(q, FastPhoneLogic.parse(q))
+        check("light mode on karo", FastTarget.DARK_MODE, FastAction.OFF)
     }
 
     @Test
