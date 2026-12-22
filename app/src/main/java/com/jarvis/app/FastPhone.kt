@@ -185,6 +185,9 @@ object FastPhone {
                 val wm = ctx.getSystemService(Context.WIFI_SERVICE) as WifiManager
                 wm.javaClass.getDeclaredMethod("isWifiApEnabled").invoke(wm) as? Boolean
             }
+            FastTarget.DARK_MODE ->
+                (ctx.applicationContext.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+                    android.content.res.Configuration.UI_MODE_NIGHT_YES
             FastTarget.BRIGHTNESS, FastTarget.TORCH, FastTarget.VOLUME -> null
         }
     } catch (e: Throwable) {

@@ -21,6 +21,7 @@ enum class FastTarget(val label: String, val tiles: List<String>) {
     BATTERY_SAVER("Battery saver", listOf("battery saver", "power saving", "power saver", "बैटरी सेवर")),
     BRIGHTNESS("Brightness", emptyList()),
     TORCH("Torch", listOf("torch", "flashlight", "टॉर्च")),
+    DARK_MODE("Dark mode", listOf("dark mode", "dark theme", "डार्क मोड", "डार्क थीम")),
     VOLUME("Volume", emptyList())
 }
 
@@ -81,6 +82,7 @@ object FastPhoneLogic {
     fun parse(text: String): FastCmd? {
         val raw = text.substringBefore("\n\n[").trim()
         val tk = PhoneScanLogic.tokens(raw)
+        if (tk.isNotEmpty()) DarkModeLogic.parse(tk)?.let { return it }
         if (tk.isEmpty() || tk.size > 8) return null
         if (tk.any { it in BLOCK }) return null
         val s = tk.toSet()

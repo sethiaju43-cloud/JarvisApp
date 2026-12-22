@@ -170,6 +170,7 @@ object OpenAiToolAdapter {
         val root = JSONObject()
         root.put("model", model)
         root.put("messages", messages(system, turns))
+        if (model.contains("gpt-oss", ignoreCase = true)) root.put("reasoning_effort", "low")
         if (tools.isNotEmpty()) {
             root.put("tools", toolsJson(tools))
             root.put("tool_choice", "auto")
