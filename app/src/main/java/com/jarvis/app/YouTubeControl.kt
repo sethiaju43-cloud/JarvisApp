@@ -93,6 +93,7 @@ object YouTubeControl {
                 return "YouTube khula par '$q' ka koi video nahi dikha 😕"
             }
             if (!svc.clickFirstVideoResult()) return "Pehla video ('$title') mila par dab nahi paaya 😕"
+            AdSkipper.start()
             val end2 = System.currentTimeMillis() + 6000L
             while (System.currentTimeMillis() < end2) {
                 if (svc.ytPlayerBounds() != null) return "▶️ Chal raha hai: $title"

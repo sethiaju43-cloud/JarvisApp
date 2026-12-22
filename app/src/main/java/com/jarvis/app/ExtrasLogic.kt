@@ -83,6 +83,7 @@ object YouTubeLogic {
             (videoish || any("resume", "dobara", "दोबारा", "dubara"))
         ) return YtCmd(YtKind.RESUME)
 
+        if (tk.any { it in YtSongLogic.ALL }) YtSongLogic.parse(tk)?.let { return it }
         if (hasYt && (play || search)) {
             var qTokens = tk
             var playFirst = false
@@ -95,7 +96,7 @@ object YouTubeLogic {
             if (q.isBlank()) return null
             return YtCmd(if (play || playFirst) YtKind.SEARCH_PLAY else YtKind.SEARCH, query = q)
         }
-        return null
+        return YtSongLogic.parse(tk)
     }
 }
 
