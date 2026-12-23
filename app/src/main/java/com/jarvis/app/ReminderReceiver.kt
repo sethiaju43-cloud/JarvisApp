@@ -8,6 +8,6 @@ import android.content.Intent
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val id = intent.getLongExtra("id", -1L)
-        if (id >= 0L) Reminders.fire(context.applicationContext, id)
+        if (id >= 0L) ReminderSpeaker.fireAndSpeak(context.applicationContext, id, goAsync())
     }
 }
