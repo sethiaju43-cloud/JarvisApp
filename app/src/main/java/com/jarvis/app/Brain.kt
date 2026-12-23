@@ -660,9 +660,7 @@ object Brain {
         if (userText.trim().lowercase() == "tool trace") return ToolBrain.traceReport()
         // TOOLS-P14: health check (bina API ke)
         if (DoctorLogic.isCommand(userText)) return Doctor.report(context)
-        if (NegationGuard.blocks(userText)) return NegationGuard.REPLY
-        TripPlanner.handle(context, userText)?.let { noteLocal(context, userText, it); return it }
-        PhoneInfo.handle(context, userText)?.let { noteLocal(context, userText, it); return it }
+        Manager.handle(context, userText)?.let { return it }
 
         // PHONE-SCAN: phone scan / virus check / sudhaar / meri galti / error batao (bina API ke, sirf padhta hai)
         val scanReply = PhoneScan.handle(context, userText)
