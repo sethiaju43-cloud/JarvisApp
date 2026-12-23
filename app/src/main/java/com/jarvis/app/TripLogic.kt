@@ -22,6 +22,8 @@ object TripLogic {
         "settings setting app youtube whatsapp facebook instagram menu page screen chat folder gallery " +
             "kab kitna kitne price kiraya ticket matlab kyun kyu mat nahi bhool cancel कब कितना कितने क्यों मत नहीं भूल किराया टिकट"
     )
+    // ye shabd hon to baat safar ki nahi, kisi aur kaam ki hai (reminder, message, gaana...)
+    private val TASK_WORDS = words("yaad याद dilana dilao dila दिलाना दिलाओ remind reminder रिमाइंड alarm अलार्म timer टाइमर todo टूडू note नोट rakhna रखना jodo जोड़ो message msg messages मैसेज मेसेज sms bhejo भेजो bhej भेज likho लिखो email mail call कॉल meeting song songs gaana gaane gana सॉन्ग गाना गाने play प्ले chalao चलाओ suna sunao सुनाओ tha thi था थी gaya गया gayi padta padti pasand पसंद lagta")
     private val NOT_PLACE = words("so sone kha khana toilet bathroom susu nahane aa mar chale band सो सोने खा खाना नहाने टॉयलेट")
     private val SE = words("se से")
     private val FILLER = words(
@@ -68,7 +70,7 @@ object TripLogic {
     /** null = ye safar ki baat nahi (ya itni uljhi hai ki andaaza nahi lagana) */
     fun parse(text: String): Trip? {
         val tk = tokens(text)
-        if (tk.size < 2 || tk.size > 24 || tk.any { it in NOT_TRIP }) return null
+        if (tk.size < 2 || tk.size > 24 || tk.any { it in NOT_TRIP || it in TASK_WORDS }) return null
         val verb = tk.indexOfFirst { it in VERB }
         val roadMap = tk.zipWithNext().any { (a, b) -> (a == "road" && b == "map") || (a == "रोड" && b == "मैप") }
         val route = tk.indexOfFirst { it in ROUTE }
@@ -93,6 +95,8 @@ object TripLogic {
         val to = tk.indexOf("to")
         if (verb < 0 && route >= 0 && to > route) seg = tk.drop(to + 1)
 
+        // "5 baje" samay hai, jagah nahi
+        seg = seg.filter { w -> w != "baje" && w != "बजे" && !w.all { it.isDigit() } }
         var from: String? = null
         var dest: String?
         val se = seg.indexOfFirst { it in SE }
