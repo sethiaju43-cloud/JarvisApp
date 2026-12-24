@@ -92,11 +92,21 @@ object YouTubeControl {
                 ErrorLog.recordText(ctx, "yt-noresult", "'" + q + "' ke results nahi dikhe. screen: " + svc.readScreenText().replace("\n", " | ").take(160))
                 return "YouTube khula par '$q' ka koi video nahi dikha 😕"
             }
-            if (!svc.clickFirstVideoResult()) return "Pehla video ('$title') mila par dab nahi paaya 😕"
+            if (!svc.clickFirstVideoResult()) {
+                ErrorLog.recordText(ctx, "yt-noclick", "'" + title + "' mila par click aur tap dono nahi hue")
+                return "Pehla video ('$title') mila par dab nahi paaya 😕"
+            }
             AdSkipper.start()
             val end2 = System.currentTimeMillis() + 6000L
+            val tapAfter = System.currentTimeMillis() + 2500L
+            var tapped = false
             while (System.currentTimeMillis() < end2) {
                 if (svc.ytPlayerBounds() != null) return "▶️ Chal raha hai: $title"
+                // Click ke baad bhi player nahi khula: ek baar ungli se tap (results na dikhen to kuch nahi hota)
+                if (!tapped && System.currentTimeMillis() > tapAfter) {
+                    tapped = true
+                    svc.tapFirstVideoResult()
+                }
                 Thread.sleep(300)
             }
             return "⚠️ '$title' par tap kiya par player nahi dikha, pakka nahi ki play hua"

@@ -986,10 +986,24 @@ class JarvisAccessibilityService : AccessibilityService() {
         }
     }
 
+    /** Pehla video dabao. Click mana ho to ungli se tap; list abhi badal rahi ho to 4 baar koshish */
     fun clickFirstVideoResult(): Boolean {
+        for (i in 0 until 4) {
+            try {
+                val n = videoResultNodes().firstOrNull()
+                if (n != null && (clickNodeOrParent(n) || tapNodeCenter(n))) return true
+            } catch (e: Exception) {
+            }
+            Thread.sleep(400)
+        }
+        return false
+    }
+
+    /** Pehle video ke beech mein seedha ungli se tap (jab click "ho gaya" bole par video na khule) */
+    fun tapFirstVideoResult(): Boolean {
         try {
             val n = videoResultNodes().firstOrNull() ?: return false
-            return clickNodeOrParent(n)
+            return tapNodeCenter(n)
         } catch (e: Exception) {
             return false
         }
