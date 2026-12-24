@@ -27,7 +27,7 @@ object ReminderLogic {
         Regex("(?<![a-z])yaad\\s*dil[a-z]*(?:\\s+(?:do|dena|de|dijiye|karo|kar\\s+do))?", I),
         Regex("(?<![a-z])remind\\s+me", I),
         Regex("(?<![a-z])reminders?(?:\\s+(?:lagao|laga\\s+do|laga\\s+dijiye|set(?:\\s+karo|\\s+kar\\s+do)?|bana(?:o|\\s+do)?|add\\s+karo))?", I),
-        Regex("याद\\s*दिला[\\p{L}\\p{M}]*")
+        Regex("याद\\s*दिला[\\p{L}\\p{M}]*(?:\\s+(?:देना|दीजिए|दीजिये|दो|दे)(?![\\p{L}\\p{M}]))?")
     )
     private val reminderNoun = Regex("(?<![a-z])reminders?(?![a-z])", I)
 
@@ -62,7 +62,7 @@ object ReminderLogic {
 
     private val lead = setOf(
         "mujhe", "mujhko", "mereko", "muje", "please", "pls", "jarvi", "jarvis", "hey", "ok", "ki", "ke", "ko",
-        "ye", "yeh", "to", "that", "at", "on", "in", "by", "par", "pe", "tak"
+        "ye", "yeh", "to", "that", "at", "on", "in", "by", "par", "pe", "tak", "मुझे", "मुझको", "पर", "पे", "कि"
     )
     private val trail = setOf("ki", "ke", "liye", "please", "pls", "na", "yaar", "zara", "jara", "at", "on", "in", "for", "to")
 
@@ -119,7 +119,8 @@ object ReminderLogic {
     }
 
     fun cleanMessage(s: String): String {
-        val toks = s.replace(Regex("[,;:!?।]+"), " ").trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.toMutableList()
+        val body = Regex("(?:ठीक\\s+है|(?<![a-z])(?:theek|thik|thk)\\s+hai)[\\s.!।]*$", I).replace(s, " ")
+        val toks = body.replace(Regex("[,;:!?।]+"), " ").trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.toMutableList()
         while (toks.isNotEmpty() && toks.first().lowercase().trim('.') in lead) toks.removeAt(0)
         while (toks.isNotEmpty() && toks.last().lowercase().trim('.') in trail) toks.removeAt(toks.size - 1)
         return toks.joinToString(" ").trim()
