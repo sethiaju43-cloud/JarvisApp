@@ -74,10 +74,10 @@ class PermissionsActivity : AppCompatActivity() {
                 { launcher.launch(arrayOf(Manifest.permission.CAMERA)) }),
 
             Perm("Phone & SMS", "Call, Message (optional)",
-                { has(Manifest.permission.CALL_PHONE) && has(Manifest.permission.SEND_SMS) },
+                { has(Manifest.permission.CALL_PHONE) && has(Manifest.permission.SEND_SMS) && has(Manifest.permission.ANSWER_PHONE_CALLS) },
                 {
                     launcher.launch(
-                        arrayOf(Manifest.permission.CALL_PHONE, Manifest.permission.SEND_SMS)
+                        arrayOf(Manifest.permission.CALL_PHONE, Manifest.permission.SEND_SMS, Manifest.permission.ANSWER_PHONE_CALLS)
                     )
                 }),
 

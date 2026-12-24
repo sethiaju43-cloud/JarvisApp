@@ -51,6 +51,7 @@ object PhoneExtras {
     }
 
     private fun callControl(ctx: Context, kind: CallKind): String {
+        CallApi.act(ctx, kind)?.let { return it }
         val svc = JarvisAccessibilityService.instance
             ?: return "Accessibility band hai, isliye call ka button nahi daba sakti. Settings → Accessibility → Jarvis ON karo."
         return try {

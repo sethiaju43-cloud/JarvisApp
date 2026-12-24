@@ -141,7 +141,8 @@ object CallLogic {
     fun parse(text: String): CallKind? {
         val raw = text.substringBefore("\n\n[").trim()
         val tk = PhoneScanLogic.tokens(raw)
-        if (tk.isEmpty() || tk.size > 6) return null
+        if (tk.isEmpty() || tk.size > 8) return null
+        if (tk.size > 6 && "call" !in tk && "कॉल" !in tk) return null // lamba
         if (OthersWork.claims(tk)) return null // call
         val set = tk.toSet()
         if (!(set.contains("call") || set.contains("कॉल") || set.contains("phone") || set.contains("फोन"))) return null
