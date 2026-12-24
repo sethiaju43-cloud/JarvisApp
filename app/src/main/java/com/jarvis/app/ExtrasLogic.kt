@@ -48,6 +48,7 @@ object YouTubeLogic {
         val raw = text.substringBefore("\n\n[").trim()
         val tk = PhoneScanLogic.tokens(raw)
         if (tk.isEmpty() || tk.size > 24) return null
+        if (OthersWork.claims(tk)) return null
         if (tk.any { it in NEG }) return null
         val set = tk.toSet()
         fun any(vararg w: String): Boolean = w.any { it in set }
@@ -141,6 +142,7 @@ object CallLogic {
         val raw = text.substringBefore("\n\n[").trim()
         val tk = PhoneScanLogic.tokens(raw)
         if (tk.isEmpty() || tk.size > 6) return null
+        if (OthersWork.claims(tk)) return null // call
         val set = tk.toSet()
         if (!(set.contains("call") || set.contains("कॉल") || set.contains("phone") || set.contains("फोन"))) return null
         if (tk.any { it in ANSWER }) return CallKind.ANSWER

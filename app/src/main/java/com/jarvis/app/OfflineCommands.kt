@@ -26,6 +26,7 @@ object OfflineCommands {
         val base = raw.substringBefore("\n\n[").trim()
         if (base.isBlank() || base.startsWith("[")) return null
         if (CommandHandler.hasMultiTask(base)) return null
+        if (OthersWork.claims(PhoneScanLogic.tokens(base))) return null
 
         val t = base.lowercase()
             .replace(Regex("[?!.,]"), " ")

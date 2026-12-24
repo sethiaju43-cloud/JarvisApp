@@ -82,6 +82,7 @@ object FastPhoneLogic {
     fun parse(text: String): FastCmd? {
         val raw = text.substringBefore("\n\n[").trim()
         val tk = PhoneScanLogic.tokens(raw)
+        if (OthersWork.claims(tk)) return null
         if (tk.isNotEmpty()) DarkModeLogic.parse(tk)?.let { return it }
         if (tk.isEmpty() || tk.size > 8) return null
         if (tk.any { it in BLOCK }) return null
