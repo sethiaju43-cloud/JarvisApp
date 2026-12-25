@@ -1009,6 +1009,19 @@ class JarvisAccessibilityService : AccessibilityService() {
         }
     }
 
+    /** Screen ki unchai y par jo video hai use ungli se tap karo. Naam lautata hai, wahan video na ho to null */
+    fun tapVideoAt(y: Int): String? {
+        try {
+            val nodes = videoResultNodes()
+            val boxes = nodes.map { n -> Rect().also { n.getBoundsInScreen(it) } }
+            val i = ScreenPartCommand.indexAt(boxes.map { it.top }, boxes.map { it.bottom }, y)
+            if (i < 0 || !tapNodeCenter(nodes[i])) return null
+            return (nodes[i].contentDescription?.toString() ?: "").substringBefore(" - ").take(100)
+        } catch (e: Exception) {
+            return null
+        }
+    }
+
     /** YouTube ka video player (watch_player) screen par kahan hai. Na dikhe to null */
     fun ytPlayerBounds(): Rect? {
         try {

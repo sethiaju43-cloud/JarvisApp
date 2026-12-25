@@ -11,6 +11,8 @@ object PhoneExtras {
 
     fun handle(ctx: Context, text: String): String? {
         val app = ctx.applicationContext
+        val tk = PhoneScanLogic.tokens(text.substringBefore("\n\n[").trim())
+        if (!OthersWork.claims(tk) && YtSongLogic.isHere(tk)) return onWorker { YouTubeControl.playHere(app) }
         val yt = YouTubeLogic.parse(text)
         if (yt != null) return onWorker { YouTubeControl.run(app, yt) }
         val ty = TypingLogic.parse(text)

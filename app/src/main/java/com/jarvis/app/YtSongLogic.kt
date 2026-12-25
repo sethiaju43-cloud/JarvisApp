@@ -21,6 +21,22 @@ object YtSongLogic {
             "bolta bolti hun hu हूं हूँ ki कि main mai मैं sun suno सुनो de दे kardo"
     )
 
+    private val STAND = words("khade khadi khada खड़े खड़ी खड़ा")
+    private val PLACE = words("yahan yaha yahaan jahan jaha jahaan यहाँ यहां यहा जहाँ जहां")
+    private val THAT = words("wala wali waala वाला वाली")
+    private val VIDEO = words("video वीडियो")
+
+    /** "jahan khadi ho wahi wala gaana play karo": naam se search nahi, Jarvi ke pair wala video dabana hai */
+    fun isHere(tk: List<String>): Boolean {
+        if (tk.isEmpty() || tk.size > 24 || tk.any { it in BLOCK }) return false
+        // ड़ do tarah se likha aata hai, ek jaisa karo
+        val w = tk.map { it.replace("\u095C", "\u0921\u093C") }
+        if (w.none { it in PLAY }) return false
+        if (w.none { it in SONG || it in VIDEO }) return false
+        val stand = STAND.map { it.replace("\u095C", "\u0921\u093C") }
+        return w.any { it in stand } || (w.any { it in PLACE } && w.any { it in THAT })
+    }
+
     @Volatile private var lastTopic = ""
 
     fun parse(tk: List<String>): YtCmd? {

@@ -32,6 +32,32 @@ object YouTubeControl {
         }
     }
 
+    /** Jarvi jahan khadi hai wahan wala video dabao (naam se search nahi) */
+    fun playHere(ctx: Context): String {
+        val svc = JarvisAccessibilityService.instance
+            ?: return "Accessibility band hai. Settings → Accessibility → Jarvis ON karo."
+        val feet = FloatingService.feetPoint()
+            ?: return "Jarvi screen par nahi dikh rahi. Use chalu karo aur gaane par khada karo 🙂"
+        FloatingService.freezeWalk()
+        CommandHandler.petHidden(true)
+        try {
+            Thread.sleep(400) // Jarvi hat jaye taaki tap video par lage
+            val title = svc.tapVideoAt(feet.second)
+                ?: return "Jahan main khadi hun wahan YouTube ka video nahi mila 😕 YouTube ki list kholo aur mujhe gaane par rakho."
+            val end = System.currentTimeMillis() + 5000L
+            while (System.currentTimeMillis() < end) {
+                if (svc.ytPlayerBounds() != null) return "▶️ Chal raha hai: $title"
+                Thread.sleep(300)
+            }
+            return "⚠️ '$title' par tap kiya, par pakka nahi ki chala"
+        } catch (e: Exception) {
+            ErrorLog.record(ctx, "yt-here", e)
+            return "Gaana dabate waqt dikkat aayi 😕"
+        } finally {
+            CommandHandler.petHidden(false)
+        }
+    }
+
     private fun mediaKey(ctx: Context, code: Int, okText: String): String {
         val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
