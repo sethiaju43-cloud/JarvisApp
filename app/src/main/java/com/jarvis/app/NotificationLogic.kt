@@ -59,7 +59,19 @@ object NotificationLogic {
         return Item(key, pkg, app, ti, tx, whenMs)
     }
 
-    enum class Command { READ, CLEAR }
+    enum class Command { READ, READ_MESSAGES, CLEAR }
+
+    // Poora vaakya milna chahiye: "Rahul ka message padho" ya "message bhejo" isme nahi aata
+    private val messageSentence = Regex(
+        "^(?:(?:jarvi|जार्वी) )?(?:(?:mere|mera|मेरे|मेरा) )?(?:(?:naye|new|नए|नये) )?(?:(?:whatsapp|व्हाट्सएप|व्हाट्सऐप) (?:(?:ke|के) )?)?" +
+            "(?:messages?|msg|मैसेज|मेसेज|मैसेजेस|मैसेजेज) (?:padho|padh do|padhkar sunao|sunao|batao|पढ़ो|पढ़ दो|पढ़कर सुनाओ|सुनाओ|बताओ)(?: na| ना)?$"
+    )
+    private val messageApps = setOf(
+        "com.whatsapp", "com.whatsapp.w4b", "org.telegram.messenger", "com.google.android.apps.messaging",
+        "com.android.mms", "com.samsung.android.messaging"
+    )
+
+    fun messagesOnly(items: List<Item>): List<Item> = items.filter { it.pkg in messageApps }
 
     private val readPhrases = listOf(
         "notification padho", "notifications padho", "notification padh", "notification batao", "notifications batao",
@@ -78,6 +90,9 @@ object NotificationLogic {
         if (t.isEmpty() || t.length > 80) return null
         if (clearPhrases.any { t.contains(it) }) return Command.CLEAR
         if (readPhrases.any { t.contains(it) }) return Command.READ
+        // ढ़ do tarah se likha aata hai, ek jaisa karke milao
+        val plain = t.trimEnd('.', '?', '!', '।').replace("\u095D", "\u0922\u093C")
+        if (messageSentence.pattern.replace("\u095D", "\u0922\u093C").toRegex().matches(plain)) return Command.READ_MESSAGES
         return null
     }
 

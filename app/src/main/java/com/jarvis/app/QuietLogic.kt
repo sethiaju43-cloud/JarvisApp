@@ -26,6 +26,21 @@ object QuietLogic {
     fun factor(on: Boolean, inWin: Boolean, volPercent: Int): Float =
         if (on && inWin) (volPercent / 100f).coerceIn(0.05f, 1f) else 1f
 
+    private val QUIET = setOf("quiet", "क्वाइट", "क्वायट", "क्वाईट")
+    private val MODE = setOf("mode", "मोड")
+    private val ON = setOf("on", "chalu", "chaalu", "shuru", "lagao", "ऑन", "आन", "चालू", "शुरू", "लगाओ")
+    private val OFF = setOf("off", "band", "bandh", "hatao", "ऑफ", "बंद", "हटाओ")
+    private val NOT = setOf("mat", "nahi", "nahin", "मत", "नहीं", "नही", "kya", "क्या")
+
+    /** "quiet mode on karo" = true, "quiet mode band karo" = false, baaki sab null */
+    fun command(text: String): Boolean? {
+        val w = text.lowercase().split(' ', ',', '.', '?', '!', '।').filter { it.isNotBlank() }
+        if (w.size > 7 || w.none { it in QUIET } || w.none { it in MODE } || w.any { it in NOT }) return null
+        val on = w.any { it in ON }
+        val off = w.any { it in OFF }
+        return if (on == off) null else on
+    }
+
     const val PROMPT_LINE =
         "Abhi raat ka shaant samay hai (Quiet mode): jawab bahut chhote (1-2 vakya), narm aur shaant lehje mein do, lambi baat mat karo. "
 }

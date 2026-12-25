@@ -28,11 +28,22 @@ object FeatureCommands {
         if (r != null) return runReminder(ctx, r, now, tz)
         val t = TodoLogic.parse(text)
         if (t != null) return runTodo(ctx, t)
+        val q = QuietLogic.command(text)
+        if (q != null) return runQuiet(ctx, q)
         val n = NotificationLogic.parseCommand(text)
         if (n != null) return runNotification(ctx, n)
         val ls = LocalSkillsLogic.parse(text)
         if (ls != null) return LocalSkills.run(ctx, ls)
         return null
+    }
+
+    private fun runQuiet(ctx: Context, on: Boolean): String {
+        Prefs.setBool(ctx, "quiet_on", on)
+        if (!on) return "Quiet mode band ✅"
+        val from = Prefs.str(ctx, "quiet_from", "22:00")
+        val to = Prefs.str(ctx, "quiet_to", "07:00")
+        return "Quiet mode chalu 🌙 Asar " + from + " se " + to + " tak: dheemi awaaz aur chhote jawab." +
+            (if (QuietMode.active(ctx)) "" else " Abhi awaaz normal hi rahegi.")
     }
 
     private fun runAvatar(ctx: Context, c: AvatarCommand): String {
@@ -296,6 +307,10 @@ object FeatureCommands {
         }
         return when (c) {
             NotificationLogic.Command.READ -> NotificationLogic.speak(NotificationStore.recent(System.currentTimeMillis()))
+            NotificationLogic.Command.READ_MESSAGES -> {
+                val m = NotificationLogic.messagesOnly(NotificationStore.recent(System.currentTimeMillis()))
+                if (m.isEmpty()) "Notification mein abhi koi naya message nahi hai 🙂" else NotificationLogic.speak(m)
+            }
             NotificationLogic.Command.CLEAR -> {
                 val svc = JarviNotificationListener.instance
                 if (svc == null) {
