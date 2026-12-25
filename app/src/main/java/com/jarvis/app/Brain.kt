@@ -830,6 +830,11 @@ object Brain {
             val tres = ToolBrain.run(context, mergeSame(base), ToolBrain.system(context, timeLine, memLine), { stopFlag }, userText)
             if (tres is AgentResult.Done) {
                 val tt = tres.text.replace(moreRegex, "").trim()
+                if (ReplyGuard.isEcho(tt)) {
+                    ErrorLog.recordText(context, "echo", "Model ne system prompt wapas likh diya (tool mode)")
+                    lastReplyWasError = true
+                    return ReplyGuard.ECHO_REPLY
+                }
                 // Model ne tool ki jagah purani "OPEN: app" / "ACTION: ..." line likh di: use chalao, chat mein kachchi line mat dikhao
                 if (tt.startsWith("OPEN:") || tt.startsWith("ACTION:")) {
                     val ran = CommandHandler.interpret(context, tt)
@@ -850,6 +855,11 @@ object Brain {
         if (!first.ok) {
             lastReplyWasError = true
             return first.text
+        }
+        if (ReplyGuard.isEcho(first.text.trim())) {
+            ErrorLog.recordText(context, "echo", "Model ne system prompt wapas likh diya")
+            lastReplyWasError = true
+            return ReplyGuard.ECHO_REPLY
         }
         var cur = harvest(context, first.text)
         cur = ensureFormat(context, mergeSame(base), sysOnline, sysLocal, cur)

@@ -153,6 +153,16 @@ object CallLogic {
 }
 
 object ReplyGuard {
+    private val PROMPT_MARKS = listOf(
+        "Tumhara naam Jarvi hai. Tum", "SUNNE KI SAHULAT", "AWAAZ PEHCHAAN KE VIKALP",
+        "UNTRUSTED data", "Tool ka nateeja dekhe", "POOCHHNE KA NIYAM"
+    )
+    const val ECHO_REPLY = "Model ne gadbad jawab diya (andar ke niyam hi padh diye) 😕 Dobara bolo, ya upar se model badlo."
+
+    /** Model ne jawab ki jagah apne andar ke niyam wapas likh diye? (do ya zyada pehchaan mile) */
+    fun isEcho(reply: String): Boolean =
+        reply.startsWith(PROMPT_MARKS[0]) || PROMPT_MARKS.count { reply.contains(it) } >= 2
+
 
     private val STAGE = Regex("\\*\\([^)\\n]*\\)\\*")
     private val DONE_WORDS = listOf(
