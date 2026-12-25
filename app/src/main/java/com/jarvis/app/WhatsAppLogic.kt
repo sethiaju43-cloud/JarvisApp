@@ -113,7 +113,8 @@ object WhatsAppLogic {
         if (names.size == 1) {
             return "WhatsApp mein \"" + spoken + "\" naam seedha nahi mila, sirf \"" + names[0] + "\" mila. Yehi kholun? (haan / nahi)"
         }
-        return "WhatsApp mein " + names.take(4).joinToString(", ") + " mile. Kaun sa kholun? Poora naam bolo 🙂"
+        val list = names.take(4).mapIndexed { i, n -> (i + 1).toString() + ". " + n }.joinToString("\n")
+        return "WhatsApp mein ye mile:\n" + list + "\nKaun sa kholun? \"pehla wala\" ya poora naam bolo 🙂"
     }
 
     private val YES = setOf(
@@ -159,7 +160,33 @@ object WhatsAppLogic {
     fun isAvatarRow(label: String?): Boolean {
         if (label == null) return false
         val l = label.lowercase().trim()
-        return l.endsWith(" picture") || l.endsWith(" photo") || l.contains("profile photo") || l.contains("profile picture")
+        return l.endsWith(" picture") || l.endsWith(" photo") || l.contains(" picture,") || l.contains(" photo,") || l.contains("profile photo") || l.contains("profile picture")
+    }
+
+    /** "Rahul uses a default timer for disappearing messages" jaisi line: chat ka naam nahi, suchna hai */
+    fun isNoticeRow(label: String?): Boolean {
+        if (label == null) return false
+        val l = label.lowercase()
+        return l.contains("default timer") || l.contains("for disappearing")
+    }
+
+    private val ORDINALS = listOf(
+        "pehla pehle pehli pahla pahle pahli first पहला पहले पहली",
+        "doosra doosre doosri dusra dusre dusri second दूसरा दूसरे दूसरी",
+        "teesra teesre teesri tisra tisre tisri third तीसरा तीसरे तीसरी",
+        "chautha chauthe chauthi fourth चौथा चौथे चौथी"
+    ).map { it.split(" ").toSet() }
+    private val ONE_WORDS = setOf("wala", "wale", "wali", "waala", "vala", "one", "number", "वाला", "वाले", "वाली", "नंबर")
+
+    /** "pehla wala" / "दूसरा वाला" = list ka kaun sa number. Na samjhe to null */
+    fun chooseByNumber(pending: List<String>, said: String): String? {
+        val w = wordsOf(said)
+        for (i in w.indices) {
+            val n = ORDINALS.indexOfFirst { w[i] in it }
+            if (n < 0 || n >= minOf(pending.size, 4)) continue
+            if (w.size <= 2 || (i + 1 < w.size && w[i + 1] in ONE_WORDS)) return pending[n]
+        }
+        return null
     }
 
     private val CANCEL_WORDS = setOf("cancel", "chhodo", "chod", "rehne", "रहने", "छोड़ो", "छोड़")
@@ -190,6 +217,7 @@ object WhatsAppLogic {
     fun isProfileWord(said: String): Boolean = wordsOf(said).any { PROFILE_WORDS.contains(it) }
 
     private val NAME_STOP = setOf(
+        "उसका", "उसको", "उसकी", "उसके", "उसे", "इसका", "इसको", "uska", "usko", "uski", "uske", "usaka", "iska", "isko",
         "ओपन", "खोलो", "खोल", "करो", "कर", "दो", "निकालो", "निकाल", "दिखाओ", "दिखा", "और", "फिर", "ठीक", "है", "प्लीज", "का", "की", "के", "को",
         "open", "opan", "kholo", "khol", "karo", "kar", "do", "nikalo", "nikal", "dikhao", "dikha", "aur", "phir", "theek", "hai", "please", "ka", "ki", "ke", "ko"
     )

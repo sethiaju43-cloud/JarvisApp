@@ -67,6 +67,26 @@ object ContactSearch {
         }
     }
 
+    /** WhatsApp wapas saamne lao, naam na dikhe to dobara search karke kholo */
+    private fun reopen(ctx: Context, svc: JarvisAccessibilityService, name: String): String {
+        val launch = ctx.packageManager.getLaunchIntentForPackage(PKG) ?: return "WhatsApp nahi mili 😕"
+        return try {
+            svc.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            Thread.sleep(2500)
+            if (svc.currentPackage() != PKG) return "WhatsApp saamne nahi aayi 😕"
+            val words = name.split(" ").filter { w -> w.any { it.isLetterOrDigit() } }
+            if (name !in svc.whatsAppResultNames(words, 60)) {
+                svc.clickBest("search")
+                Thread.sleep(1200)
+                if (!svc.typeText(words.firstOrNull() ?: name)) return "WhatsApp ka search box nahi mila 😕"
+                Thread.sleep(1500)
+            }
+            openRow(svc, name)
+        } catch (e: Exception) {
+            "Chat nahi khul payi 😕"
+        }
+    }
+
     fun handle(ctx: Context, raw: String): String? {
         val said = raw.trim().trimEnd('.', '?', '।')
         // Pichli baar poochha tha (kai naam mile ya naam pakka nahi tha): ab user ke jawab se kaam karo
@@ -82,12 +102,22 @@ object ContactSearch {
                 }
                 val yes = WhatsAppLogic.isYes(said) || WhatsAppLogic.isYes(sayEn) ||
                     (pend.size == 1 && (WhatsAppLogic.isOpenWord(said) || WhatsAppLogic.isOpenWord(sayEn)))
-                val choice = if (pend.size == 1 && yes) pend[0] else WhatsAppLogic.chooseFrom(pend, sayEn)
+                val choice = if (pend.size == 1 && yes) pend[0]
+                    else WhatsAppLogic.chooseByNumber(pend, said) ?: WhatsAppLogic.chooseFrom(pend, sayEn)
                 // Kai naam the aur user ne naam nahi bataya (sirf "chat kholo"): LLM ko mat jaane do, phir poochho
                 if (choice == null && pend.size > 1 && (WhatsAppLogic.isOpenWord(said) || WhatsAppLogic.isOpenWord(sayEn))) {
                     return WhatsAppLogic.chooseMessage(pend, "")
                 }
                 if (choice != null) return openRow(s0, choice)
+            }
+        }
+        // Jawab Jarvi ki chat se aaya (WhatsApp saamne nahi): "pehla wala" / "haan" par WhatsApp wapas kholo
+        if (pend.isNotEmpty() && System.currentTimeMillis() - pendingAt < 120000L) {
+            val s1 = JarvisAccessibilityService.instance
+            if (s1 != null && s1.currentPackage() != PKG) {
+                val choice = WhatsAppLogic.chooseByNumber(pend, said)
+                    ?: if (pend.size == 1 && WhatsAppLogic.isYes(said)) pend[0] else null
+                if (choice != null) return reopen(ctx, s1, choice)
             }
         }
         var rawName = ""

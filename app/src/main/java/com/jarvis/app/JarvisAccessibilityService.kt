@@ -249,7 +249,7 @@ class JarvisAccessibilityService : AccessibilityService() {
                 if (!n.isVisibleToUser || n.isEditable) continue
                 val label = labelOf(n)
                 if (label.isEmpty() || label.length > maxLen) continue
-                if (WhatsAppLogic.isStatusRow(label) || WhatsAppLogic.isAvatarRow(label)) continue
+                if (WhatsAppLogic.isStatusRow(label) || WhatsAppLogic.isAvatarRow(label) || WhatsAppLogic.isNoticeRow(label)) continue
                 if (!WhatsAppLogic.matchesAllWords(label, words)) continue
                 if (seen.add(label.lowercase())) out.add(n)
             }
