@@ -110,6 +110,7 @@ object Brain {
 
     @Synchronized
     fun noteLocal(ctx: Context, user: String, reply: String) {
+        VideoHonesty.noteReply(reply, System.currentTimeMillis())
         loadMemory(ctx)
         // Lamba jawab beech se na kate, warna "tumne galat kyon bataya" ka jawab dena mushkil ho jata hai
         memory.add(Pair("user", user.take(800)))
@@ -469,7 +470,9 @@ object Brain {
     fun askSmart(context: Context, history: List<Pair<String, String>>): String {
         PersonaSwitch.handle(context, history.lastOrNull { it.first == "user" }?.second ?: "")?.let { return it }
         val t0 = System.currentTimeMillis()
-        val reply = askSmartPlain(context, history)
+        var reply = askSmartPlain(context, history)
+        val asked = history.lastOrNull { it.first == "user" }?.second ?: ""
+        if (!lastReplyWasError && VideoHonesty.needsNote(asked, System.currentTimeMillis())) reply = VideoHonesty.NOTE + reply
         val tookMs = System.currentTimeMillis() - t0
         return try {
             val userText = history.lastOrNull { it.first == "user" }?.second ?: ""
