@@ -111,6 +111,8 @@ object Brain {
     @Synchronized
     fun noteLocal(ctx: Context, user: String, reply: String) {
         VideoHonesty.noteReply(reply, System.currentTimeMillis())
+        // Phone ke kaam ki naakami chhupi na rahe: "error batao" mein dikhe
+        if (FailNote.isFail(reply)) ErrorLog.recordText(ctx, "kaam-fail", FailNote.line(user, reply))
         loadMemory(ctx)
         // Lamba jawab beech se na kate, warna "tumne galat kyon bataya" ka jawab dena mushkil ho jata hai
         memory.add(Pair("user", user.take(800)))
