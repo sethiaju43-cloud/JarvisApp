@@ -3,7 +3,7 @@ package com.jarvis.app
 import java.util.TimeZone
 
 /** Kis kaam ka ustad kaun */
-enum class Ustad { MANA, TODO, YAAD, SAFAR, JAANKARI }
+enum class Ustad { MANA, TODO, YAAD, SAFAR, JAANKARI, SHANT, SANDESH, DRIVING }
 
 /**
  * Manager ka dimaag (pure code): ek baat sun kar tay karta hai ki kaam kis ustad ka hai.
@@ -12,6 +12,9 @@ enum class Ustad { MANA, TODO, YAAD, SAFAR, JAANKARI }
  */
 object JobDesk {
     private val YAD = Regex("\\byad(?=\\s+(?:dila|kar))", RegexOption.IGNORE_CASE)
+
+    // bhejne/likhne wali baat doosre ustad ki hai
+    private val SEND = Regex("bhej|भेज|likh|लिख|type|टाइप", RegexOption.IGNORE_CASE)
 
     /** "yad dila dena" = "yaad dila dena" */
     fun clean(text: String): String = YAD.replace(text, "yaad")
@@ -26,6 +29,10 @@ object JobDesk {
         if (ReminderLogic.parse(t, now, zone) != null) return Ustad.YAAD
         if (TripLogic.parse(t) != null || TripLogic.modeReply(t) != null) return Ustad.SAFAR
         if (DeviceInfoLogic.parse(t) != null) return Ustad.JAANKARI
+        if (SEND.containsMatchIn(t)) return null
+        if (QuietLogic.command(t) != null) return Ustad.SHANT
+        if (NotificationLogic.parseCommand(t) != null) return Ustad.SANDESH
+        if (DrivingLogic.parse(t) != null) return Ustad.DRIVING
         return null
     }
 }

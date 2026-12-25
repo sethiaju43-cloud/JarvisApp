@@ -9,11 +9,12 @@ object Manager {
         val text = JobDesk.clean(raw)
         val reply = when (job) {
             Ustad.MANA -> NegationGuard.REPLY
-            Ustad.TODO, Ustad.YAAD -> FeatureCommands.handle(context, text)
+            Ustad.TODO, Ustad.YAAD, Ustad.SHANT, Ustad.SANDESH, Ustad.DRIVING -> FeatureCommands.handle(context, text)
             Ustad.SAFAR -> TripPlanner.handle(context, text)
             Ustad.JAANKARI -> PhoneInfo.handle(context, text)
         }
-        if (reply != null) Brain.noteLocal(context, raw, reply.take(200))
+        // Notification/message ka text kabhi AI ki yaaddasht mein nahi jata
+        if (reply != null) Brain.noteLocal(context, raw, if (job == Ustad.SANDESH) "(local jawab diya gaya)" else reply.take(200))
         return reply
     }
 }

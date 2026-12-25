@@ -28,6 +28,12 @@ class JobDeskTest {
         check(Ustad.JAANKARI, "ram kitni free hai", "storage kitni bachi hai")
     }
 
+    @Test fun phoneFeatureExperts() {
+        check(Ustad.SHANT, "quiet mode on karo", "क्वाइट मोड बंद करो")
+        check(Ustad.SANDESH, "mere messages padho", "मेरे मैसेज पढ़ो", "notification padho")
+        check(Ustad.DRIVING, "driving mode chalu karo")
+    }
+
     @Test fun negationComesFirst() {
         check(Ustad.MANA, "torch band mat karo", "wifi on mat karo")
     }
