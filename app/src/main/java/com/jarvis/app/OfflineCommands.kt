@@ -22,6 +22,33 @@ object OfflineCommands {
         "kar", "de", "dena", "abhi", "jarvi", "jarvis"
     )
 
+    // Bolkar likhi Hindi wala alarm/timer ("पांच मिनट का टाइमर") angrezi akshar mein
+    private val hindiClockWords = listOf(
+        "अलार्म" to "alarm", "टाइमर" to "timer", "मिनट" to "minute", "घंटे" to "ghante", "घंटा" to "ghanta",
+        "सेकंड" to "second", "सेकेंड" to "second", "सुबह" to "subah", "शाम" to "shaam", "रात" to "raat",
+        "दोपहर" to "dopahar", "बंद" to "band", "हटा" to "hata"
+    )
+    private val hindiCounts = mapOf(
+        "एक" to "1", "दो" to "2", "तीन" to "3", "चार" to "4", "पांच" to "5", "पाँच" to "5", "छह" to "6", "छे" to "6",
+        "सात" to "7", "आठ" to "8", "नौ" to "9", "दस" to "10", "ग्यारह" to "11", "बारह" to "12", "पंद्रह" to "15",
+        "बीस" to "20", "तीस" to "30"
+    )
+
+    private fun hindiClock(t: String): String {
+        if (!t.contains("अलार्म") && !t.contains("टाइमर")) return t
+        var s = t.replace("आधे घंटे", "30 minute").replace("आधा घंटा", "30 minute")
+        // ginti sirf tab badlo jab aage samay ho ("लगा दो" wala "दो" waisa hi rahe)
+        s = s.split(" ").let { w ->
+            w.mapIndexed { i, x ->
+                val next = w.getOrNull(i + 1) ?: ""
+                val n = hindiCounts[x]
+                if (n != null && listOf("मिनट", "घंटे", "घंटा", "सेकंड", "सेकेंड", "बजे").any { next.startsWith(it) }) n else x
+            }.joinToString(" ")
+        }
+        for ((h, e) in hindiClockWords) s = s.replace(h, e)
+        return s
+    }
+
     fun parse(raw: String): String? {
         val base = raw.substringBefore("\n\n[").trim()
         if (base.isBlank() || base.startsWith("[")) return null
@@ -32,6 +59,7 @@ object OfflineCommands {
             .replace(Regex("[?!.,]"), " ")
             .replace(Regex("\\s+"), " ")
             .trim()
+            .let { hindiClock(it) }
         val words = t.split(" ").filter { it.isNotBlank() }
         if (words.isEmpty() || words.size > 9) return null
 
