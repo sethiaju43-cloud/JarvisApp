@@ -502,6 +502,27 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             startEye()
             return
         }
+        // Copy kiya hua: chat saamne ho tabhi Android padhne deta hai, isliye yahin (main thread par) padho
+        if (pendingImage == null && pendingFile == null && inFlight == 0 && JobDesk.pick(t) == Ustad.COPY) {
+            addMessage(t, true)
+            var why = "clip null"
+            val copied = try {
+                val cm = getSystemService(android.content.ClipboardManager::class.java)
+                why = "hasClip=" + cm.hasPrimaryClip()
+                cm.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString()
+            } catch (e: Exception) {
+                why = e.javaClass.simpleName
+                null
+            }
+            if (copied.isNullOrBlank()) {
+                ErrorLog.recordText(applicationContext, "clip", why)
+                addMessage("Copy kiya hua padh nahi paayi 😕 \"error batao\" ka screenshot bhejo.", false)
+            } else {
+                addMessage("Copy kiya hua ye hai 📋: " + copied.take(1000), false)
+                speak(copied.take(300))
+            }
+            return
+        }
         sendMessage(t)
     }
 

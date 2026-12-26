@@ -12,7 +12,7 @@ object ModelAuto {
 
     // Ye naam wale models chat ke liye nahi hote (awaaz, image, embedding, safety...)
     private val skip = listOf(
-        "embed", "tts", "whisper", "audio", "imagen", "image", "veo", "live", "transcribe", "moderation",
+        "embed", "tts", "orpheus", "whisper", "audio", "imagen", "image", "veo", "live", "transcribe", "moderation",
         "guard", "safeguard", "robotics", "aqa", "learnlm", "computer-use", "dall", "rerank", "ocr",
         "deep-research", "speech", "vision-preview",
         // Gemini ke image/music models ("nano-banana" naam mein "image" nahi hota, isliye alag se)
