@@ -83,6 +83,13 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         tts = TextToSpeech(this, this)
         adapter = MessageAdapter(messages)
+        // Pehli baar chat khule to ek baar phone ki jaanch dikhao
+        b.root.post {
+            if (Prefs.str(this, "setup_shown", "") != "yes") {
+                Prefs.setStr(this, "setup_shown", "yes")
+                addMessage(SetupCheck.report(this), false)
+            }
+        }
         b.rv.layoutManager = LinearLayoutManager(this)
         b.rv.adapter = adapter
 

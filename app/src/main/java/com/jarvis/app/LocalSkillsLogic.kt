@@ -177,7 +177,9 @@ object LocalSkillsLogic {
     private val ringerNormal = Regex("normal\\s+mode|general\\s+mode|sound\\s+mode\\s+(?:on|chalu)|ringer\\s+(?:on|chalu|normal)", I)
 
     // ---------- Clipboard ----------
-    private val clipRead = Regex("clipboard\\s+(?:mein\\s+)?(?:kya|padho|dikhao|batao)|copy\\s+kiya\\s+hua\\s+(?:padho|dikhao|batao)|kya\\s+copy\\s+kiya", I)
+    private val clipRead = Regex("clipboard\\s+(?:mein\\s+)?(?:kya|padho|dikhao|batao)|copy\\s+kiya\\s+hua\\s+(?:padho|dikhao|batao)|kya\\s+copy\\s+kiya" +
+        "|copy\\s+(?:kiya|kia)(?:\\s+(?:hua|hu|hun|hai|h))?(?:\\s+(?:text|test|note|usko|use|wo))*\\s+(?:padho|batao|sunao|dikhao)" +
+        "|कॉपी\\s+(?:किया|करा)(?:\\s+(?:हुआ|हूं|हूँ|है))?(?:\\s+(?:टेक्स्ट|टेस्ट|नोट|उसको|उसे|वो|वह))*\\s+(?:को\\s+)?(?:पढ़ो|पढ़ो|बताओ|सुनाओ|दिखाओ)", I)
     private val clipWrite = Regex("(?:clipboard\\s*(?:mein)?\\s*)?copy\\s*karo\\s*[:：]\\s*(.+)$", I)
 
     // ---------- Misc ----------
