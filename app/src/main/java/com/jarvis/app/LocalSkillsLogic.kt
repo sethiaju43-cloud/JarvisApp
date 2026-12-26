@@ -190,6 +190,17 @@ object LocalSkillsLogic {
     private val dice = Regex("dice\\s+(?:phenko|roll|fenko)|pasa\\s+(?:phenko|fenko)|roll\\s+a\\s+dice|ludo\\s+ka\\s+pasa", I)
     private val help = Regex("^(?:jarvi\\s+)?(?:help|madad|commands?\\s+batao|features?\\s+batao)$|kya\\s+kya\\s+kar\\s+sakti|tum\\s+kya\\s+kya\\s+kar|what\\s+can\\s+you\\s+do", I)
 
+    // Bolne ke kai tareeke: "कॉपी किया है पढ़ कर बताओ", "maine copy kiya hai usko dekho"
+    private val copiedWord = Regex("(?:कॉपी|कापी|copy)\\s+(?:किया|करा|की|kiya|kia|kara)", I)
+    private val wantsIt = Regex("पढ|बता|सुना|देखो|दिखा|उसको$|padh|bata|suna|dekho|dikha|usko$|use$", I)
+    private val notRead = Regex("भेज|पेस्ट|कैसे|क्यों|मत |नहीं|bhej|paste|kaise|kyun|\\bmat\\b|nahi", I)
+
+    private fun asksCopied(t: String): Boolean {
+        val plain = t.replace("\u095D", "\u0922\u093C")
+        return plain.split(" ").size <= 12 && copiedWord.containsMatchIn(plain) &&
+            wantsIt.containsMatchIn(plain) && !notRead.containsMatchIn(plain)
+    }
+
     fun parse(text: String): LocalCmd? {
         val raw = text.trim()
         if (raw.isEmpty() || raw.length > 200) return null
@@ -200,7 +211,7 @@ object LocalSkillsLogic {
             val c = w.groupValues[1].trim()
             if (c.isNotEmpty() && c.length <= 500) return LocalCmd.ClipWrite(c)
         }
-        if (clipRead.containsMatchIn(t)) return LocalCmd.ClipRead
+        if (clipRead.containsMatchIn(t) || asksCopied(t)) return LocalCmd.ClipRead
         if (help.containsMatchIn(t)) return LocalCmd.Help
 
         val wantTime = askTime.containsMatchIn(t)

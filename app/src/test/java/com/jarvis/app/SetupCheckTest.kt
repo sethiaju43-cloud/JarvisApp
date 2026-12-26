@@ -16,8 +16,16 @@ class SetupCheckTest {
     }
 
     @Test
+    fun copyKeDoosreKaam() {
+        for (s in listOf("कॉपी किया हुआ rahul ko भेजो", "copy kaise karte hain batao", "copy kiya hua paste karo")) {
+            assertFalse(s, LocalSkillsLogic.parse(s) is LocalCmd.ClipRead)
+        }
+    }
+
+    @Test
     fun copyPadho() {
-        for (s in listOf("copy kiya hua padho", "copy kiya hun usko padho", "कॉपी किया हूं उसको पढ़ो", "कॉपी किया हुआ टेक्स्ट पढ़ो")) {
+        for (s in listOf("copy kiya hua padho", "copy kiya hun usko padho", "कॉपी किया हूं उसको पढ़ो", "कॉपी किया हुआ टेक्स्ट पढ़ो", "जो मैं कॉपी किया है उसको बताओ",
+            "देखो मैंने कॉपी किया है उसको", "टेक्स्ट कॉपी किया है पढ़ कर बताओ")) {
             assertEquals(s, Ustad.COPY, JobDesk.pick(s))
         }
     }
