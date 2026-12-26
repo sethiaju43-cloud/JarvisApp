@@ -29,6 +29,30 @@ object ReminderLogic {
         Regex("(?<![a-z])reminders?(?:\\s+(?:lagao|laga\\s+do|laga\\s+dijiye|set(?:\\s+karo|\\s+kar\\s+do)?|bana(?:o|\\s+do)?|add\\s+karo))?", I),
         Regex("याद\\s*दिला[\\p{L}\\p{M}]*(?:\\s+(?:देना|दीजिए|दीजिये|दो|दे)(?![\\p{L}\\p{M}]))?")
     )
+    private val hindiSetReminder = Regex("रिमाइंडर\\s+(?:लगा|सेट|बना)[\\p{L}\\p{M}]*(?:\\s+(?:देना|दो|दे)(?![\\p{L}\\p{M}]))?")
+
+    // Bolkar likhi Hindi ka samay ("दो मिनट बाद", "आठ बजे") angrezi akshar mein, sirf ginti ke saath
+    private val hindiNums = mapOf(
+        "एक" to "1", "दो" to "2", "तीन" to "3", "चार" to "4", "पांच" to "5", "पाँच" to "5", "छह" to "6", "छे" to "6",
+        "सात" to "7", "आठ" to "8", "नौ" to "9", "दस" to "10", "ग्यारह" to "11", "बारह" to "12", "पंद्रह" to "15",
+        "बीस" to "20", "तीस" to "30", "आधा" to "0.5", "आधे" to "0.5"
+    )
+    private val hindiTime = Regex(
+        "(?<![\\p{L}\\p{M}\\d.:])(\\d+(?::\\d{2})?|" + hindiNums.keys.joinToString("|") + ")\\s*" +
+            "(घंटे|घंटा|घण्टे|मिनट|सेकंड|सेकेंड|बजे)(?![\\p{L}\\p{M}])(?:\\s+(?:के\\s+)?(?:बाद|में)(?![\\p{L}\\p{M}]))?"
+    )
+
+    private fun latinTime(s: String): String = hindiTime.replace(s) { m ->
+        val n = hindiNums[m.groupValues[1]] ?: m.groupValues[1]
+        val u = when (m.groupValues[2]) {
+            "बजे" -> "baje"
+            "मिनट" -> "minute"
+            "सेकंड", "सेकेंड" -> "second"
+            else -> "ghante"
+        }
+        " " + n + " " + u + " "
+    }
+
     private val reminderNoun = Regex("(?<![a-z])reminders?(?![a-z])", I)
 
     private val numWords = mapOf(
@@ -62,7 +86,7 @@ object ReminderLogic {
 
     private val lead = setOf(
         "mujhe", "mujhko", "mereko", "muje", "please", "pls", "jarvi", "jarvis", "hey", "ok", "ki", "ke", "ko",
-        "ye", "yeh", "to", "that", "at", "on", "in", "by", "par", "pe", "tak", "मुझे", "मुझको", "पर", "पे", "कि"
+        "ye", "yeh", "to", "that", "at", "on", "in", "by", "par", "pe", "tak", "मुझे", "मुझको", "को", "पर", "पे", "कि"
     )
     private val trail = setOf("ki", "ke", "liye", "please", "pls", "na", "yaar", "zara", "jara", "at", "on", "in", "for", "to")
 
@@ -131,7 +155,7 @@ object ReminderLogic {
     fun parse(text: String, nowMs: Long, tz: TimeZone): ReminderCommand? {
         val raw = text.trim()
         if (raw.isEmpty() || raw.length > 300) return null
-        if (triggers.none { it.containsMatchIn(raw) }) return null
+        if (triggers.none { it.containsMatchIn(raw) } && !hindiSetReminder.containsMatchIn(raw)) return null
         val low = raw.lowercase()
 
         // Reminders dikhao / hatao
@@ -146,7 +170,7 @@ object ReminderLogic {
             if (raw.none { it.isDigit() } && showWords.any { low.contains(it) }) return ReminderCommand.ShowAll
         }
 
-        var rest = raw
+        var rest = latinTime(hindiSetReminder.replace(raw, " reminder "))
         var whenMs: Long? = null
         var repeat = false
 
