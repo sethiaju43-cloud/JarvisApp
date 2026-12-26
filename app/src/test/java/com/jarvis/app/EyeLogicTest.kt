@@ -7,7 +7,8 @@ import org.junit.Test
 class EyeLogicTest {
     @Test
     fun aankhKholo() {
-        for (s in listOf("aankh kholo", "अपनी आंख खोलो", "camera se dekho", "कैमरे से पढ़ो", "कैमरे से प\u095Dो", "aankh kholo theek hai")) {
+        for (s in listOf("aankh kholo", "अपनी आंख खोलो", "camera se dekho", "कैमरे से पढ़ो", "कैमरे से प\u095Dो", "Apna aankh kholo", "अपना आप खोलो", "बताओ तुमको क्या दिखाई दे रहा है", "कैमरा से पढ़ कर बताओ",
+            "aankh kholo theek hai")) {
             assertTrue(s, EyeLogic.wants(s))
         }
     }

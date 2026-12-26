@@ -6,9 +6,12 @@ object EyeLogic {
         "Jo saaf na dikhe use andaaze se mat likho, bolo ki saaf nahi dikha."
 
     private val PATTERN = Regex(
-        "^(?:(?:jarvi|जार्वी|apni|अपनी|अब|ab|zara|जरा) )*(?:" +
+        "^(?:(?:jarvi|जार्वी|apni|apna|अपनी|अपना|अब|ab|zara|जरा) )*(?:" +
             "(?:aankh|ankh|aankhen|aankhein|आंख|आँख|आंखें|आँखें) (?:kholo|khol do|खोलो|खोल दो)" +
             "|(?:camera|कैमरा|कैमरे) (?:se|से) (?:dekho|padho|dekh kar batao|padh kar batao|देखो|पढ़ो|देखकर बताओ|देख कर बताओ|पढ़कर बताओ|पढ़ कर बताओ)" +
+            // "अपना आंख खोलो" aksar "अपना आप खोलो" sunai deta hai
+            "|(?<=(?:apna|अपना) )(?:aap|आप) (?:kholo|खोलो)" +
+            "|(?:(?:batao|बताओ) )?(?:tumko|tumhe|tumhen|तुमको|तुम्हें|तुम्हे) (?:kya|क्या) (?:dikhai de raha hai|dikh raha hai|दिखाई दे रहा है|दिख रहा है)" +
             ")(?: (?:na|ना|yaar|यार|theek hai|ठीक है))*$"
     )
 
