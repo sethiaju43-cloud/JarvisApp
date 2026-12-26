@@ -65,6 +65,13 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private val cameraLauncher = registerForActivityResult(ActivityResultContracts.TakePicturePreview()) { bmp ->
         if (bmp != null) attachBitmap(bmp)
     }
+    // Jarvi ki aankh: poore size ki photo (likha hua padhne ke liye)
+    private val eyePerm = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) openEye() else Toast.makeText(this, "Camera permission chahiye", Toast.LENGTH_LONG).show()
+    }
+    private val eyeLauncher = registerForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        if (ok) lookAtPhoto() else showHint("Photo nahi li gayi")
+    }
     private val fileLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) attachFile(uri)
     }
@@ -417,12 +424,77 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }.start()
     }
 
+    // ---------------- Aankh ----------------
+    private fun eyeFile() = java.io.File(java.io.File(cacheDir, "eye").apply { mkdirs() }, "eye.jpg")
+
+    private fun startEye() {
+        if (!NetworkMonitor.isOnline(this) || ModelRouter.plan(this, Task.VISION, true).isEmpty()) {
+            Toast.makeText(this, "Dekhne ke liye internet aur online vision model (jaise Gemini) chahiye.", Toast.LENGTH_LONG).show()
+        } else if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+            openEye()
+        } else {
+            eyePerm.launch(Manifest.permission.CAMERA)
+        }
+    }
+
+    private fun openEye() {
+        try {
+            speak("Dikhao mujhe, kya dikhana chahte ho?")
+            eyeLauncher.launch(androidx.core.content.FileProvider.getUriForFile(this, "$packageName.eye", eyeFile()))
+        } catch (e: Exception) {
+            ErrorLog.record(applicationContext, "eye", e)
+            Toast.makeText(this, "Camera nahi khula 😕", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    /** Photo seedhi karo, chhoti karo, AI ko bhejo, aur phone se file mita do */
+    private fun lookAtPhoto() {
+        Thread {
+            val file = eyeFile()
+            val b64 = try {
+                val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                android.graphics.BitmapFactory.decodeFile(file.path, bounds)
+                var sample = 1
+                while (bounds.outWidth / sample > 3000 || bounds.outHeight / sample > 3000) sample *= 2
+                val opts = android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }
+                var bmp = android.graphics.BitmapFactory.decodeFile(file.path, opts)!!
+                val turn = when (android.media.ExifInterface(file.path).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, 1)) {
+                    6 -> 90f
+                    3 -> 180f
+                    8 -> 270f
+                    else -> 0f
+                }
+                if (turn != 0f) {
+                    val m = android.graphics.Matrix().apply { postRotate(turn) }
+                    bmp = Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, true)
+                }
+                Brain.toBase64(bmp, 1600)
+            } catch (e: Throwable) {
+                ErrorLog.record(applicationContext, "eye", e)
+                null
+            }
+            file.delete()
+            runOnUiThread {
+                if (b64 == null) Toast.makeText(this, "Photo padh nahi paye", Toast.LENGTH_LONG).show()
+                else {
+                    pendingImage = b64
+                    sendMessage(EyeLogic.QUESTION)
+                }
+            }
+        }.start()
+    }
+
     // ---------------- Send ----------------
     private fun sendFromInput() {
         val t = b.etInput.text.toString().trim()
         if (t.isEmpty() && pendingImage == null && pendingFile == null) return
         b.etInput.setText("")
         showHint(null)
+        if (pendingImage == null && pendingFile == null && inFlight == 0 && EyeLogic.wants(t)) {
+            addMessage(t, true)
+            startEye()
+            return
+        }
         sendMessage(t)
     }
 
