@@ -29,7 +29,7 @@ object QuietLogic {
     private val QUIET = setOf("quiet", "क्वाइट", "क्वायट", "क्वाईट")
     private val MODE = setOf("mode", "मोड")
     private val ON = setOf("on", "chalu", "chaalu", "shuru", "lagao", "ऑन", "आन", "चालू", "शुरू", "लगाओ")
-    private val OFF = setOf("off", "band", "bandh", "hatao", "ऑफ", "बंद", "हटाओ")
+    private val OFF = setOf("off", "of", "band", "bandh", "hatao", "ऑफ", "बंद", "हटाओ")
     private val NOT = setOf("mat", "nahi", "nahin", "मत", "नहीं", "नही", "kya", "क्या")
 
     /** "quiet mode on karo" = true, "quiet mode band karo" = false, baaki sab null */

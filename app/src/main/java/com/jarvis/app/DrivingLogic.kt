@@ -24,8 +24,15 @@ object DrivingLogic {
             "(gaadi|gadi|car|bike)\\s+(chala|chal)\\s*(raha|rahi)|(drive|driving)\\s+kar\\s*(raha|rahi)|(?<![a-z])i'?m\\s+driving", I
     )
 
+    private val OF_KARO = Regex("(?<![a-z])of(?=\\s+(kar|kardo|kijiye))", I)
+
+    // Bolkar likha Hindi, aur "off" ka "of" sunai dena: pehle ek jaisa karo
+    private fun plain(s: String): String = OF_KARO.replace(
+        s.replace("ड्राइविंग", "driving").replace("ड्राईविंग", "driving").replace("मोड", "mode")
+            .replace("ऑफ", "off").replace("बंद", "band").replace("ऑन", "on").replace("चालू", "chalu"), "off")
+
     fun parse(text: String): DrivingCommand? {
-        val t = text.trim()
+        val t = plain(text.trim())
         if (t.isEmpty() || t.length > 120) return null
         if (statusAsk.containsMatchIn(t)) return DrivingCommand.STATUS
         if (offWords.containsMatchIn(t)) return DrivingCommand.OFF
