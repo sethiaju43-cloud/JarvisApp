@@ -13,6 +13,7 @@ object PersonaSwitch {
         "गर्लफ्रेंड", "गर्लफ्रेन्ड", "जीएफ", "दोस्त", "फ्रेंड", "गर्ल"
     )
     private val GF_STRONG = setOf("girlfriend", "gf", "गर्लफ्रेंड", "गर्लफ्रेन्ड", "जीएफ")
+    private val TEACHER_W = setOf("teacher", "tichar", "टीचर", "अध्यापक")
     private val MODE_W = setOf("mode", "mod", "moad", "mood", "modd", "मोड", "मॉड", "मोद", "मूड")
     private val ON_W = setOf("on", "chalu", "chaalu", "start", "activate", "ऑन", "चालू", "शुरू")
     private val OFF_W = setOf("off", "band", "बंद", "hatao", "हटाओ", "hata", "हटा", "disable", "stop", "ऑफ", "mat", "मत")
@@ -33,6 +34,7 @@ object PersonaSwitch {
         val gfStrong = toks.any { it in GF_STRONG }
         val on = toks.any { it in ON_W }
         val off = toks.any { it in OFF_W }
+        if (hasMode && toks.any { it in TEACHER_W }) return if (off) "girlfriend" else "teacher"
         if (hasBoss && hasMode) return if (off) "girlfriend" else "boss"
         if (hasBoss && on && !off && toks.size <= 4) return "boss"
         if (hasGf && hasMode) return if (off) "boss" else "girlfriend"
@@ -46,6 +48,10 @@ object PersonaSwitch {
             "boss" -> {
                 Prefs.setPersonaMode(ctx, "boss")
                 "Boss mode ON. Ji Boss, ab seedha kaam par."
+            }
+            "teacher" -> {
+                Prefs.setPersonaMode(ctx, "teacher")
+                "Teacher mode ON 📚 Ab kahani se aur aasaan karke samjhaungi. Band karne ko bolo: 'teacher mode band'."
             }
             "girlfriend" -> {
                 Prefs.setPersonaMode(ctx, "girlfriend")

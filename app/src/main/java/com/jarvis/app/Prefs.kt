@@ -37,8 +37,8 @@ object Prefs {
     fun setAiName(ctx: Context, v: String) = setStr(ctx, "ai_name", v.trim())
 
     /** Persona: "girlfriend" (pyaari, 'jaan') ya "boss" (seedha, kaam-se-kaam, 'Boss') */
-    fun personaMode(ctx: Context): String = if (str(ctx, "persona_mode", "girlfriend") == "boss") "boss" else "girlfriend"
-    fun setPersonaMode(ctx: Context, v: String) = setStr(ctx, "persona_mode", if (v == "boss") "boss" else "girlfriend")
+    fun personaMode(ctx: Context): String = str(ctx, "persona_mode", "girlfriend").let { if (it == "boss" || it == "teacher") it else "girlfriend" }
+    fun setPersonaMode(ctx: Context, v: String) = setStr(ctx, "persona_mode", if (v == "boss" || v == "teacher") v else "girlfriend")
 
     fun style(ctx: Context): ReplyStyle = ReplyStyle(
         str(ctx, "style_len", "normal"), str(ctx, "style_lang", "auto"), bool(ctx, "style_simple", false)

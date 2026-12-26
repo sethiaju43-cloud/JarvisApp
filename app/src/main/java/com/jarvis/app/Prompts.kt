@@ -244,7 +244,18 @@ object Prompts {
             "Tumhe 'hacker ai' ne banaya hai. Koi poochhe 'tumhe kisne banaya' ya 'tumhara creator kaun hai' to sirf 'hacker ai' bolo. "
     }
 
-    private fun tone(ctx: Context): String = if (Prefs.personaMode(ctx) == "boss") BOSS_TONE else ""
+    /** Teacher mode: aasaan samjhane ke niyam (chhota rakha hai taaki free model ki limit na khaye) */
+    const val TEACHER_TONE =
+        " TEACHER MODE: kuch samjhane ko bole to 10 saal ke bacche jaisa samjhao: ek roz ki misaal ya chhoti kahani, " +
+        "phir 2-4 chhote step, mushkil shabd ka matlab saath mein. Is mode mein 8 vaakya tak bol sakti ho. " +
+        "Aakhir mein samajh jaanchne ko EK chhota sawaal poochho. Pakka na ho to saaf bolo. " +
+        "Phone ke kaam wale niyam jaise ke taise rahenge. "
+
+    private fun tone(ctx: Context): String = when (Prefs.personaMode(ctx)) {
+        "boss" -> BOSS_TONE
+        "teacher" -> TEACHER_TONE
+        else -> ""
+    }
 
     private fun persona(ctx: Context): String {
         if (Prefs.personaMode(ctx) == "boss") return named(ctx, BOSS_PROMPT)
