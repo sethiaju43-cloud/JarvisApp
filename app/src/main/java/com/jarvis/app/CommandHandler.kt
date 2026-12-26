@@ -534,12 +534,14 @@ object CommandHandler {
                 SmsManager.getDefault()
             }
             val parts = sm.divideMessage(msg)
+            val sent = SmsWatch.create(context, label, maxOf(parts.size, 1))
             if (parts.size > 1) {
-                sm.sendMultipartTextMessage(number, null, parts, null, null)
+                sm.sendMultipartTextMessage(number, null, parts, ArrayList(parts.map { sent }), null)
             } else {
-                sm.sendTextMessage(number, null, msg, null, null)
+                sm.sendTextMessage(number, null, msg, sent, null)
             }
-            label + " ko SMS bhej diya 💬"
+            // "bhej diya" tabhi jab phone bataye: nateeja SmsWatch dikhata hai
+            label + " ko SMS bhejne ke liye de diya 💬 Gaya ya nahi, thodi der mein screen par likha aayega."
         } catch (e: Exception) {
             "SMS nahi ja paya 😕 " + (e.message ?: "")
         }
