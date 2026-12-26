@@ -202,21 +202,7 @@ object CommandHandler {
                 Brain.noteLocal(context, raw, macro.take(200))
                 return macro
             }
-            val fast = FastPhone.handle(context, raw)
-            if (fast != null) {
-                Brain.noteLocal(context, raw, fast.take(200))
-                return fast
-            }
-            val extra = PhoneExtras.handle(context, raw)
-            if (extra != null) {
-                Brain.noteLocal(context, raw, extra.take(200))
-                return extra
-            }
-            val scan = PhoneScan.handle(context, raw)
-            if (scan != null) {
-                Brain.noteLocal(context, raw, scan.lineSequence().first().take(200))
-                return scan
-            }
+            PhoneDesk.handle(context, raw)?.let { return it }
             val r = handleInner(context, raw)
             if (r != null) Brain.noteLocal(context, raw, r)
             return r

@@ -667,25 +667,8 @@ object Brain {
         if (DoctorLogic.isCommand(userText)) return Doctor.report(context)
         Manager.handle(context, userText)?.let { return it }
 
-        // PHONE-SCAN: phone scan / virus check / sudhaar / meri galti / error batao (bina API ke, sirf padhta hai)
-        val scanReply = PhoneScan.handle(context, userText)
-        if (scanReply != null) {
-            noteLocal(context, userText, scanReply.lineSequence().first().take(200))
-            return scanReply
-        }
-
-        // FAST-PHONE: hotspot/wifi/bluetooth/data/airplane/dnd/rotate/brightness seedha, AI ke bina (turant)
-        val fastReply = FastPhone.handle(context, userText)
-        if (fastReply != null) {
-            noteLocal(context, userText, fastReply.take(200))
-            return fastReply
-        }
-        // EXTRAS: YouTube (search+play, seek, like...), "likho: ...", call uthao/kaato
-        val extraReply = PhoneExtras.handle(context, userText)
-        if (extraReply != null) {
-            noteLocal(context, userText, extraReply.take(200))
-            return extraReply
-        }
+        // Phone ke ustad (switch, YouTube, scan): wahi ek line jo CommandHandler use karta hai
+        PhoneDesk.handle(context, userText)?.let { return it }
         // TOOLS-P17: model speed test (bina API ke, seedha har provider ko chhoti request)
         if (SpeedLogic.isSpeedCommand(userText)) return SpeedTest.run(context)
 
