@@ -155,8 +155,17 @@ class AssistActivity : Activity() {
             ChatStore.append(app, said, true)
             // "haan/nahi" jaise jawab pehle poochhe gaye sawaal ke liye
             val pending = if (Brain.hasPending()) Brain.answerPending(app, said) else null
-            val reply = pending ?: Brain.askSmart(app, listOf(Pair("user", said)))
-            val isError = pending == null && Brain.lastReplyWasError
+            // Chat jaisa hi raasta: pehle phone ke ustad (call kaatna, macro, YouTube...), tab AI
+            var cmd: String? = null
+            if (pending == null) {
+                try {
+                    cmd = CommandHandler.handle(app, said)
+                } catch (e: Exception) {
+                    ErrorLog.record(app, "assist-cmd", e)
+                }
+            }
+            val reply = pending ?: cmd ?: Brain.askSmart(app, listOf(Pair("user", said)))
+            val isError = pending == null && cmd == null && Brain.lastReplyWasError
             if (!isError) ChatStore.append(app, reply, false)
             runOnUiThread {
                 busy = false
