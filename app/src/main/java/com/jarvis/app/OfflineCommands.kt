@@ -49,6 +49,28 @@ object OfflineCommands {
         return s
     }
 
+    // Hindi ke poore hukm (sirf saaf hukm, "आवाज कम आ रही है" jaisi shikayat nahi)
+    private val hindiPhrases = listOf(
+        Regex("बैटरी (?:कितनी|कितना)") to "battery kitni",
+        Regex("स्क्रीनशॉट (?:ले लो|ले लें|लो|लें|खींचो)") to "screenshot lo",
+        Regex("(?:फोन|स्क्रीन) (?:को )?लॉक (?:करो|कर दो|कर दें)") to "phone lock karo",
+        Regex("आवाज (?:को )?(?:बढ़ाओ|बढ़ा दो|तेज करो|तेज कर दो)") to "volume badhao",
+        Regex("आवाज (?:को )?(?:कम करो|कम कर दो|धीमी करो|धीमी कर दो)") to "volume kam karo",
+        Regex("ब्लूटूथ (?:की )?सेटिंग(?:्स)? खोलो") to "bluetooth setting kholo",
+        Regex("(?:वाईफाई|वाई फाई) (?:की )?सेटिंग(?:्स)? खोलो") to "wifi setting kholo"
+    )
+
+    private fun hindiPhone(t: String): String {
+        // ek hi akshar do tarah se likha aata hai (nukta): ek jaisa karo
+        var s = t.replace("\u095D", "\u0922\u093C").replace("\u095E", "\u092B\u093C")
+            .replace("फ\u093C", "फ").replace("ज\u093C", "ज").replace("\u095B", "ज")
+        for ((re, latin) in hindiPhrases) {
+            val plain = Regex(re.pattern.replace("\u095D", "\u0922\u093C"))
+            s = plain.replace(s, latin)
+        }
+        return s
+    }
+
     fun parse(raw: String): String? {
         val base = raw.substringBefore("\n\n[").trim()
         if (base.isBlank() || base.startsWith("[")) return null
@@ -59,7 +81,7 @@ object OfflineCommands {
             .replace(Regex("[?!.,]"), " ")
             .replace(Regex("\\s+"), " ")
             .trim()
-            .let { hindiClock(it) }
+            .let { hindiPhone(hindiClock(it)) }
         val words = t.split(" ").filter { it.isNotBlank() }
         if (words.isEmpty() || words.size > 9) return null
 
