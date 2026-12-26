@@ -195,8 +195,15 @@ object LocalSkillsLogic {
     private val wantsIt = Regex("पढ|बता|सुना|देखो|दिखा|उसको$|padh|bata|suna|dekho|dikha|usko$|use$", I)
     private val notRead = Regex("भेज|पेस्ट|कैसे|क्यों|मत |नहीं|bhej|paste|kaise|kyun|\\bmat\\b|nahi", I)
 
+    // Bina "kiya" ke chhota hukm: "copy padh ke batao", "कॉपी वाला पढ़ो"
+    private val shortAsk = Regex(
+        "^(?:(?:jarvi|जार्वी) )?(?:copy|कॉपी|कापी)(?: (?:wala|वाला|text|test|टेक्स्ट|hua|हुआ|ko|को))* (?:padho|padh|पढ\\u093C?ो?)" +
+            "(?: (?:ke|kar|के|कर))?(?: (?:batao|sunao|बताओ|सुनाओ|do|दो))?$", I
+    )
+
     private fun asksCopied(t: String): Boolean {
         val plain = t.replace("\u095D", "\u0922\u093C")
+        if (shortAsk.matches(plain)) return true
         return plain.split(" ").size <= 12 && copiedWord.containsMatchIn(plain) &&
             wantsIt.containsMatchIn(plain) && !notRead.containsMatchIn(plain)
     }
