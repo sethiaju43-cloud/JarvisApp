@@ -980,7 +980,7 @@ class JarvisAccessibilityService : AccessibilityService() {
     fun firstVideoResultTitle(): String? {
         try {
             val n = videoResultNodes().firstOrNull() ?: return null
-            return (n.contentDescription?.toString() ?: "").substringBefore(" - ").take(100)
+            return VideoTitle.clean(n.contentDescription?.toString() ?: "")
         } catch (e: Exception) {
             return null
         }
@@ -1016,7 +1016,7 @@ class JarvisAccessibilityService : AccessibilityService() {
             val boxes = nodes.map { n -> Rect().also { n.getBoundsInScreen(it) } }
             val i = ScreenPartCommand.indexAt(boxes.map { it.top }, boxes.map { it.bottom }, y)
             if (i < 0 || !tapNodeCenter(nodes[i])) return null
-            return (nodes[i].contentDescription?.toString() ?: "").substringBefore(" - ").take(100)
+            return VideoTitle.clean(nodes[i].contentDescription?.toString() ?: "")
         } catch (e: Exception) {
             return null
         }
