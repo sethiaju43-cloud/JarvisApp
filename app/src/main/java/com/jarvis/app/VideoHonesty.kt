@@ -17,6 +17,14 @@ object VideoHonesty {
         if (reply.startsWith("▶️ Chal raha hai")) playedAt = now
     }
 
+    const val CANT_SEE = "\nVideo ke andar kya hai, wo main dekh-sun nahi sakti. Naam se andaaza chahiye to bolo: \"yah wala video samjhao\"."
+
+    /** "video play karo AUR samjhao": chalane ke jawab mein samjhane wali baat ka bhi jawab do */
+    fun afterPlay(user: String, reply: String): String {
+        val t = user.lowercase()
+        return if (reply.startsWith("▶️") && EXPLAIN.any { t.contains(it) }) reply + CANT_SEE else reply
+    }
+
     fun needsNote(user: String, now: Long): Boolean {
         val t = user.lowercase()
         if (t.length > 160 || EXPLAIN.none { t.contains(it) }) return false
