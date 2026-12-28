@@ -185,6 +185,7 @@ class AssistActivity : Activity() {
         if (!ttsReady) return
         val clean = speakable(text)
         if (clean.isEmpty()) return
+        if (OdiaSpeaker.take(this, clean) {}) return
         try {
             VoiceHelper.apply(this, t, clean)
             t.speak(clean, TextToSpeech.QUEUE_FLUSH, QuietMode.params(applicationContext), "jarvi_assist")
@@ -193,6 +194,7 @@ class AssistActivity : Activity() {
     }
 
     override fun onDestroy() {
+        OdiaSpeaker.stop()
         closed = true
         if (busy) Brain.requestStop()
         try {

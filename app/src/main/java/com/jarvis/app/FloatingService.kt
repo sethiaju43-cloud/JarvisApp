@@ -411,7 +411,18 @@ class FloatingService : Service() {
     private fun speakOut(text: String, spoken: String? = null) {
         say(text, 2500L + text.length * 70L)
         val t = tts
-        if (t != null && ttsReady) {
+        val odia = OdiaSpeaker.take(applicationContext, speakable(spoken ?: text)) { done ->
+            handler.post {
+                AvatarSpeech.stop()
+                calm()
+                if (done) maybeAutoListen()
+            }
+        }
+        if (odia) {
+            t?.stop()
+            pet?.talk(60000)
+            AvatarSpeech.start(text)
+        } else if (t != null && ttsReady) {
             val okVoice = VoiceHelper.apply(applicationContext, t, text)
             if (!okVoice && !voiceWarned && VoiceHelper.speakLang(applicationContext, text) == "en") {
                 voiceWarned = true
@@ -464,6 +475,7 @@ class FloatingService : Service() {
         wantListenAfter = false
         bargeIn.stop()
         try {
+            OdiaSpeaker.stop()
             tts?.stop()
         } catch (e: Exception) {
         }
@@ -893,6 +905,7 @@ class FloatingService : Service() {
         } catch (e: Exception) {
         }
         try {
+            OdiaSpeaker.stop()
             tts?.stop()
             tts?.shutdown()
         } catch (e: Exception) {

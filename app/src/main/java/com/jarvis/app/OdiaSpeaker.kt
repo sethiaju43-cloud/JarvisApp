@@ -25,6 +25,25 @@ object OdiaSpeaker {
 
     fun stop() { turn.incrementAndGet() }
 
+    private fun note(ctx: Context, m: String) {
+        android.os.Handler(android.os.Looper.getMainLooper()).post { UiKit.toast(ctx, m) }
+    }
+
+    /** true = Odia jawab hai, phone wali awaaz ko nahi dena. done(true) = poora bol diya. */
+    fun take(ctx: Context, text: String, done: (Boolean) -> Unit): Boolean {
+        stop()
+        if (!OdiaVoiceLogic.isOdia(text)) return false
+        val app = ctx.applicationContext
+        if (!ready(app)) {
+            note(app, "Odia awaaz ki files nahi hain. Odia awaaz (test) mein Bolo dabao.")
+            android.os.Handler(android.os.Looper.getMainLooper()).post { done(false) }
+        } else {
+            note(app, "🗣 Nayi Odia awaaz ban rahi hai...")
+            say(app, text, done)
+        }
+        return true
+    }
+
     fun playNow(ctx: Context, wav: FloatArray) = play(ctx, wav, turn.incrementAndGet())
 
     /** end(true) = poora bola, end(false) = roka gaya ya galti */
@@ -42,6 +61,7 @@ object OdiaSpeaker {
                 done = turn.get() == mine
             } catch (e: Throwable) {
                 android.util.Log.w("OdiaSpeaker", e)
+                note(app, "❌ Odia awaaz: " + (e.message ?: e.javaClass.simpleName))
             }
             end(done)
         }.start()

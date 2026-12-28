@@ -790,20 +790,19 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         if (t == null || !ttsReady || ttsFailed) return false
         val s = Honesty.spokenText(text)
         if (s.isEmpty()) return false
-        OdiaSpeaker.stop()
-        if (OdiaVoiceLogic.isOdia(s) && OdiaSpeaker.ready(this)) {
+        val odia = OdiaSpeaker.take(this, s) { done ->
+            runOnUiThread {
+                if (!isDestroyed) {
+                    AvatarSpeech.stop()
+                    b.btnStopSpeak.visibility = View.GONE
+                    if (done) afterSpeech()
+                }
+            }
+        }
+        if (odia) {
             t.stop()
             b.btnStopSpeak.visibility = View.VISIBLE
             AvatarSpeech.start(s)
-            OdiaSpeaker.say(this, s) { done ->
-                runOnUiThread {
-                    if (!isDestroyed) {
-                        AvatarSpeech.stop()
-                        b.btnStopSpeak.visibility = View.GONE
-                        if (done) afterSpeech()
-                    }
-                }
-            }
             return true
         }
         val okVoice = VoiceHelper.apply(this, t, s)
