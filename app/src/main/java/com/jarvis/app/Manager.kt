@@ -11,11 +11,12 @@ object Manager {
             Ustad.MANA -> NegationGuard.REPLY
             Ustad.TODO, Ustad.YAAD, Ustad.SHANT, Ustad.SANDESH, Ustad.DRIVING, Ustad.COPY -> FeatureCommands.handle(context, text)
             Ustad.JAANCH -> SetupCheck.report(context)
+            Ustad.FILE -> FileFind.find(context, text)
             Ustad.SAFAR -> TripPlanner.handle(context, text)
             Ustad.JAANKARI -> PhoneInfo.handle(context, text)
         }
         // Notification/message ka text kabhi AI ki yaaddasht mein nahi jata
-        if (reply != null) Brain.noteLocal(context, raw, if (job == Ustad.SANDESH || job == Ustad.COPY) "(local jawab diya gaya)" else reply.take(200))
+        if (reply != null) Brain.noteLocal(context, raw, if (job == Ustad.SANDESH || job == Ustad.COPY || job == Ustad.FILE) "(local jawab diya gaya)" else reply.take(200))
         return reply
     }
 }

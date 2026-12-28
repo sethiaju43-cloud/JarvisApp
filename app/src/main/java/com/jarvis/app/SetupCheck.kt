@@ -32,6 +32,9 @@ object SetupCheck {
                 (Settings.Secure.getString(app.contentResolver, "enabled_notification_listeners") ?: "").contains(app.packageName)
             }, "Settings mein Notification access → Jarvi ON"),
             SetupCheckLogic.Door("Reminder dikhana", safe { app.getSystemService(NotificationManager::class.java).areNotificationsEnabled() }, "Settings → Apps → Jarvi → Notifications"),
+            SetupCheckLogic.Door("Files dhoondhna", safe {
+                if (android.os.Build.VERSION.SDK_INT >= 30) Environment.isExternalStorageManager() else has(Manifest.permission.READ_EXTERNAL_STORAGE)
+            }, "bolo \"meri resume file kahan hai\", screen khulegi"),
             SetupCheckLogic.Door("Screen par tairna", safe { Settings.canDrawOverlays(app) }, "Settings → Apps → Jarvi → Display over other apps"),
             SetupCheckLogic.Door("Brightness badalna", safe { Settings.System.canWrite(app) }, "Settings → Apps → Jarvi → Modify system settings")
         )
