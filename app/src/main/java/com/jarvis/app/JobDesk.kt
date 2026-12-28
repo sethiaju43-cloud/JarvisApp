@@ -3,7 +3,7 @@ package com.jarvis.app
 import java.util.TimeZone
 
 /** Kis kaam ka ustad kaun */
-enum class Ustad { MANA, TODO, YAAD, SAFAR, JAANKARI, SHANT, SANDESH, DRIVING, COPY, JAANCH, FILE }
+enum class Ustad { MANA, TODO, YAAD, SAFAR, JAANKARI, SHANT, SANDESH, DRIVING, COPY, JAANCH, FILE, SETTING }
 
 /**
  * Manager ka dimaag (pure code): ek baat sun kar tay karta hai ki kaam kis ustad ka hai.
@@ -30,6 +30,7 @@ object JobDesk {
         if (TripLogic.parse(t) != null || TripLogic.modeReply(t) != null) return Ustad.SAFAR
         if (DeviceInfoLogic.parse(t) != null) return Ustad.JAANKARI
         if (SetupCheckLogic.wants(t)) return Ustad.JAANCH
+        if (SettingsMapLogic.wantsList(t) || SettingsMapLogic.find(t) != null) return Ustad.SETTING
         if (SEND.containsMatchIn(t)) return null
         if (LocalSkillsLogic.parse(t) is LocalCmd.ClipRead) return Ustad.COPY
         if (FileFindLogic.query(t) != null || FileCmdLogic.parse(t) != null) return Ustad.FILE

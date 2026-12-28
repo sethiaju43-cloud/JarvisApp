@@ -17,6 +17,7 @@ object Manager {
             Ustad.MANA -> NegationGuard.REPLY
             Ustad.TODO, Ustad.YAAD, Ustad.SHANT, Ustad.SANDESH, Ustad.DRIVING, Ustad.COPY -> FeatureCommands.handle(context, text)
             Ustad.JAANCH -> SetupCheck.report(context)
+            Ustad.SETTING -> SettingsMapLogic.find(text)?.let { SettingsMap.open(context, it) } ?: SettingsMap.list()
             Ustad.FILE -> FileCmdLogic.parse(text)?.let { FileFind.run(context, it) } ?: FileFind.find(context, text)
             Ustad.SAFAR -> TripPlanner.handle(context, text)
             Ustad.JAANKARI -> PhoneInfo.handle(context, text)
