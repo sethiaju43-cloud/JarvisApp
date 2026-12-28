@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
     <cache-path name="eye" path="eye/" />
+    <!-- "meri file kholo": phone aur SD card ki file, ek baar mein ek hi file ki ijazat -->
+    <root-path name="all" path="." />
 </paths>

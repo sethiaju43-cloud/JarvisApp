@@ -13,7 +13,7 @@ object FileFindLogic {
         "ki", "ka", "की", "का", "ke", "के", "ko", "को", "hai", "है", "rakhi", "rakha", "रखी", "रखा", "padi", "पड़ी",
         "karo", "करो", "kar", "कर", "do", "दो", "de", "दे", "zara", "जरा", "batao", "बताओ", "phone", "फोन", "mein", "में"
     )
-    private val ENGLISH = mapOf(
+    val ENGLISH = mapOf(
         "रिज्यूम" to "resume", "रिज्यूमे" to "resume", "रेज्यूमे" to "resume", "बायोडाटा" to "biodata",
         "आधार" to "aadha", "पैन" to "pan", "बिल" to "bill", "फॉर्म" to "form", "टिकट" to "ticket",
         "फोटो" to "photo", "रिपोर्ट" to "report", "पीडीएफ" to "pdf"
