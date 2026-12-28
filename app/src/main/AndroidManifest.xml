@@ -210,6 +210,7 @@
         <activity android:name=".ModelsActivity" android:exported="false" />
         <activity android:name=".ProvidersActivity" android:exported="false" />
         <activity android:name=".VoiceStudioActivity" android:exported="false" />
+        <activity android:name=".OdiaVoiceActivity" android:exported="false" />
         <activity android:name=".DesignActivity" android:exported="false" />
         <activity android:name=".DashboardActivity" android:exported="false" />
         <activity android:name=".FeaturesActivity" android:exported="false" />

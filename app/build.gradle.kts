@@ -81,6 +81,7 @@ dependencies {
 
     // Offline Hindi + English mic (Vosk)
     implementation("com.alphacephei:vosk-android:0.3.75")
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.19.2")
     implementation("net.java.dev.jna:jna:5.18.1@aar")
 
     // Local offline AI (LiteRT-LM ka Kotlin API Flow use karta hai)
