@@ -76,6 +76,7 @@ object DrivingSpeaker {
             VoiceHelper.apply(app, t, text)
             t.speak(text, TextToSpeech.QUEUE_ADD, null, "jarvi_drive")
         } catch (e: Exception) {
+            ErrorLog.record(app, "driving_voice", e)
         }
     }
 

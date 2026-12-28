@@ -72,7 +72,7 @@ object WifiAutomation {
                 if (!ok) return@Thread
                 Prefs.setStr(app, "autowifi_last", now.toString())
                 run(app, sentence)
-            } catch (_: Throwable) {}
+            } catch (e: Throwable) { ErrorLog.record(app, "wifi_automation", e) }
         }.start()
     }
 
@@ -87,7 +87,7 @@ object WifiAutomation {
                 if (!isError) ChatStore.append(app, reply, false)
                 notify(app, sentence, reply)
                 if (!isError && Prefs.speakReplies(app)) speak(app, reply)
-            } catch (_: Throwable) {}
+            } catch (e: Throwable) { ErrorLog.record(app, "wifi_automation", e) }
         }.start()
     }
 
@@ -106,12 +106,14 @@ object WifiAutomation {
                 .setAutoCancel(true)
                 .build()
             NotificationManagerCompat.from(app).notify(7600, n)
-        } catch (_: Exception) {}
+        } catch (e: Exception) { ErrorLog.record(app, "wifi_notify", e) }
     }
 
     private fun speak(app: Context, text: String) {
         val clean = text.replace(Regex("[\\p{So}\\p{Cs}\\u200d\\ufe0f]"), "").replace(Regex("\\s+"), " ").trim().take(500)
         if (clean.isEmpty()) return
+        // Odia jawab aur files hain to nayi awaaz, warna phone wali
+        if (OdiaVoiceLogic.isOdia(clean) && OdiaSpeaker.ready(app) && OdiaSpeaker.take(app, clean) {}) return
         var tts: TextToSpeech? = null
         tts = TextToSpeech(app) { st ->
             val t = tts
@@ -119,7 +121,7 @@ object WifiAutomation {
                 try {
                     VoiceHelper.apply(app, t, clean)
                     t.speak(clean, TextToSpeech.QUEUE_FLUSH, null, "jarvi_wifi")
-                } catch (_: Exception) {}
+                } catch (e: Exception) { ErrorLog.record(app, "wifi_voice", e) }
             }
         }
         // bolne ke baad engine band karo (khud band hone ka intezaar nahi, 90 second kaafi)
