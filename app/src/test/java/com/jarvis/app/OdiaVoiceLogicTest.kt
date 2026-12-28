@@ -19,4 +19,5 @@ class OdiaVoiceLogicTest {
         assertEquals(false, OdiaVoiceLogic.isOdia("Namaskar"))
     }
     @Test fun vaakya() = assertEquals(listOf("କ।", "ଖ!"), OdiaVoiceLogic.sentences("କ।\nଖ!"))
+    @Test fun ank() = assertEquals("କ ଦୁଇ ପାଞ୍ଚ", OdiaVoiceLogic.spellDigits("କ 2୫"))
 }

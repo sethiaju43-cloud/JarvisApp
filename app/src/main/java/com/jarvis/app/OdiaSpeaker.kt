@@ -21,6 +21,8 @@ import java.util.concurrent.atomic.AtomicInteger
 /** Odia awaaz banata aur bajata hai (test screen aur chat dono). */
 object OdiaSpeaker {
     private val turn = AtomicInteger()
+    /** Is number tak ke bol naye jawab ne badal diye: unka callback naye ko na chhede */
+    private val replaced = AtomicInteger()
 
     fun local(ctx: Context, name: String) = File(ctx.filesDir, "odia_tts/" + name.substringAfterLast('/'))
 
@@ -35,6 +37,7 @@ object OdiaSpeaker {
 
     /** true = Odia jawab hai, phone wali awaaz ko nahi dena. done(true) = poora bol diya. */
     fun take(ctx: Context, text: String, done: (Boolean) -> Unit): Boolean {
+        replaced.set(turn.get())
         stop()
         if (!OdiaVoiceLogic.isOdia(text)) return false
         val app = ctx.applicationContext
@@ -83,7 +86,7 @@ object OdiaSpeaker {
                 android.util.Log.w("OdiaSpeaker", e)
                 note(app, "❌ Odia awaaz: " + (e.message ?: e.javaClass.simpleName))
             }
-            end(done)
+            if (mine > replaced.get()) end(done)
         }.start()
     }
 
@@ -93,7 +96,15 @@ object OdiaSpeaker {
     private val closeLater = Runnable { Thread { close() }.start() }
 
     private fun session(ctx: Context, name: String): OrtSession =
-        open.getOrPut(name) { OrtEnvironment.getEnvironment().createSession(local(ctx, name).path, OrtSession.SessionOptions()) }
+        open.getOrPut(name) {
+            try {
+                OrtEnvironment.getEnvironment().createSession(local(ctx, name).path, OrtSession.SessionOptions())
+            } catch (e: Exception) {
+                // Kharab file hamesha fail karti rahegi: hata do, taaki dobara download ho
+                local(ctx, name).delete()
+                throw Exception("Model file kharab thi. Odia awaaz (test) mein Bolo dabakar dobara download karo.")
+            }
+        }
 
     @Synchronized
     private fun close() {

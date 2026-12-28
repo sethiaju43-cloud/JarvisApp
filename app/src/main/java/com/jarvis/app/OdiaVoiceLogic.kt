@@ -6,9 +6,19 @@ import kotlin.math.*
 /** Indic Tiny TTS (Odia) ka pure hisaab. Model: Sulabh Katiyar (CC-BY-4.0), data: AI4Bharat Rasa. */
 object OdiaVoiceLogic {
     /** Akshar se number; har akshar ke aage-peeche 0 (blank). Anjaan akshar chhoot jate hain. */
+    private val digits = listOf("ଶୂନ", "ଏକ", "ଦୁଇ", "ତିନି", "ଚାରି", "ପାଞ୍ଚ", "ଛଅ", "ସାତ", "ଆଠ", "ନଅ")
+
+    /** Model ank nahi padhta, isliye ek-ek ank shabd mein */
+    fun spellDigits(text: String): String = buildString {
+        for (ch in text) {
+            val d = when (ch) { in '0'..'9' -> ch - '0'; in '୦'..'୯' -> ch - '୦'; else -> -1 }
+            if (d < 0) append(ch) else append(' ').append(digits[d]).append(' ')
+        }
+    }.replace(Regex(" {2,}"), " ").trim()
+
     fun ids(text: String, symbols: List<String>): LongArray {
         val map = symbols.withIndex().associate { it.value to it.index.toLong() }
-        val known = Normalizer.normalize(text, Normalizer.Form.NFC).mapNotNull { map["c:$it"] }
+        val known = Normalizer.normalize(spellDigits(text), Normalizer.Form.NFC).mapNotNull { map["c:$it"] }
         if (known.isEmpty()) return LongArray(0)
         val out = LongArray(known.size * 2 + 1)
         known.forEachIndexed { i, v -> out[i * 2 + 1] = v }
