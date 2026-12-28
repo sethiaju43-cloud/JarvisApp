@@ -31,6 +31,25 @@ object OdiaSpeaker {
 
     fun stop() { turn.incrementAndGet() }
 
+    /** Bolne ki raftaar: naam aur lambai ka guna (chhota = tez) */
+    val SPEEDS = listOf("Dheere" to 1.2f, "Normal" to 1.0f, "Tez" to 0.85f)
+
+    private fun prefs(ctx: Context) = ctx.getSharedPreferences("odia_voice", Context.MODE_PRIVATE)
+
+    fun speed(ctx: Context) = prefs(ctx).getInt("speed", 1).coerceIn(0, SPEEDS.size - 1)
+
+    fun nextSpeed(ctx: Context) {
+        prefs(ctx).edit().putInt("speed", (speed(ctx) + 1) % SPEEDS.size).apply()
+    }
+
+    /** Awaaz ki files hatao (jagah khali). Ban rahi awaaz khatam hone ke baad. */
+    @Synchronized
+    fun remove(ctx: Context) {
+        stop()
+        close()
+        local(ctx, "x").parentFile?.deleteRecursively()
+    }
+
     private fun note(ctx: Context, m: String) {
         android.os.Handler(android.os.Looper.getMainLooper()).post { UiKit.toast(ctx, m) }
     }
@@ -159,7 +178,7 @@ object OdiaSpeaker {
                 val logw = read(res.get("logw").get() as OnnxTensor)
                 val cond = res.get("cond").get() as OnnxTensor
                 val bins = muX.size / ids.size
-                val w = OdiaVoiceLogic.durations(logw, syn.getJSONObject("length_scale").getDouble("or_F").toFloat())
+                val w = OdiaVoiceLogic.durations(logw, syn.getJSONObject("length_scale").getDouble("or_F").toFloat() * SPEEDS[speed(ctx)].second)
                 val len = maxOf(w.sum().toInt(), 2)
                 val pad = (len + multiple - 1) / multiple * multiple
                 val tok = OdiaVoiceLogic.frameTokens(w, pad)
