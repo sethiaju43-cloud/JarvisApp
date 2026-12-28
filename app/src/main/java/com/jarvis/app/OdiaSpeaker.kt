@@ -7,11 +7,15 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+import android.os.Handler
+import android.os.Looper
 import android.speech.tts.TextToSpeech
 import org.json.JSONObject
 import java.io.File
 import java.nio.FloatBuffer
 import java.nio.LongBuffer
+import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 /** Odia awaaz banata aur bajata hai (test screen aur chat dono). */
@@ -38,7 +42,6 @@ object OdiaSpeaker {
             note(app, "Odia awaaz ki files nahi hain. Odia awaaz (test) mein Bolo dabao.")
             android.os.Handler(android.os.Looper.getMainLooper()).post { done(false) }
         } else {
-            note(app, "🗣 Nayi Odia awaaz ban rahi hai...")
             say(app, text, done)
         }
         return true
@@ -50,13 +53,30 @@ object OdiaSpeaker {
     fun say(ctx: Context, text: String, end: (Boolean) -> Unit) {
         val mine = turn.incrementAndGet()
         val app = ctx.applicationContext
+        // Ek thread agla vaakya banata hai, doosra pichhla bolta hai
+        val queue = ArrayBlockingQueue<Any>(1)
+        fun put(item: Any) {
+            while (turn.get() == mine) if (queue.offer(item, 100, TimeUnit.MILLISECONDS)) return
+        }
         Thread {
-            var done = false
             try {
                 for (part in OdiaVoiceLogic.sentences(text)) {
                     if (turn.get() != mine) break
-                    val wav = synth(app, part)
-                    if (wav.isNotEmpty()) play(app, wav, mine)
+                    put(synth(app, part))
+                }
+                put(Unit)
+            } catch (e: Throwable) {
+                put(e)
+            }
+        }.start()
+        Thread {
+            var done = false
+            try {
+                while (turn.get() == mine) {
+                    val item = queue.poll(100, TimeUnit.MILLISECONDS) ?: continue
+                    if (item is Throwable) throw item
+                    if (item !is FloatArray) break
+                    if (item.isNotEmpty()) play(app, item, mine)
                 }
                 done = turn.get() == mine
             } catch (e: Throwable) {
@@ -65,6 +85,20 @@ object OdiaSpeaker {
             }
             end(done)
         }.start()
+    }
+
+    /** Model 2 minute khula rehta hai, phir RAM khali */
+    private val open = HashMap<String, OrtSession>()
+    private val idle = Handler(Looper.getMainLooper())
+    private val closeLater = Runnable { Thread { close() }.start() }
+
+    private fun session(ctx: Context, name: String): OrtSession =
+        open.getOrPut(name) { OrtEnvironment.getEnvironment().createSession(local(ctx, name).path, OrtSession.SessionOptions()) }
+
+    @Synchronized
+    private fun close() {
+        open.values.forEach { it.close() }
+        open.clear()
     }
 
     private fun play(ctx: Context, wav: FloatArray, mine: Int) {
@@ -88,6 +122,8 @@ object OdiaSpeaker {
 
     @Synchronized
     fun synth(ctx: Context, text: String): FloatArray {
+        idle.removeCallbacks(closeLater)
+        idle.postDelayed(closeLater, 120_000)
         val cfg = JSONObject(local(ctx, "config.json").readText())
         val multiple = JSONObject(local(ctx, "onnx_manifest.json").readText()).getInt("frame_multiple")
         val sym = cfg.getJSONObject("vocab").getJSONArray("symbols")
@@ -98,10 +134,9 @@ object OdiaSpeaker {
         val env = OrtEnvironment.getEnvironment()
         fun floats(a: FloatArray, vararg s: Long) = OnnxTensor.createTensor(env, FloatBuffer.wrap(a), s)
         fun longs(a: LongArray, vararg s: Long) = OnnxTensor.createTensor(env, LongBuffer.wrap(a), s)
-        fun open(n: String): OrtSession = env.createSession(local(ctx, n).path, OrtSession.SessionOptions())
         fun read(t: OnnxTensor): FloatArray = t.floatBuffer.let { b -> FloatArray(b.remaining()).also { b.get(it) } }
 
-        open("text_encoder.onnx").use { enc ->
+        session(ctx, "text_encoder.onnx").let { enc ->
             val inputs = mapOf(
                 "tokens" to longs(ids, 1, ids.size.toLong()),
                 "token_lengths" to longs(longArrayOf(ids.size.toLong()), 1),
@@ -123,7 +158,7 @@ object OdiaSpeaker {
                 val temp = syn.getDouble("temperature").toFloat()
                 val x = FloatArray(bins * pad) { rnd.nextGaussian().toFloat() * temp }
                 val steps = syn.getInt("n_timesteps")
-                open("flow_decoder.onnx").use { dec ->
+                session(ctx, "flow_decoder.onnx").let { dec ->
                     for (s in 0 until steps) {
                         val step = mapOf("x" to floats(x, 1, bins.toLong(), pad.toLong()),
                             "mask" to floats(mask, 1, 1, pad.toLong()),
@@ -139,7 +174,7 @@ object OdiaSpeaker {
                 val mean = stats.getDouble(0).toFloat()
                 val std = stats.getDouble(1).toFloat()
                 val mel = FloatArray(bins * len) { x[it / len * pad + it % len] * std + mean }
-                open("vocoder.onnx").use { voc ->
+                session(ctx, "vocoder.onnx").let { voc ->
                     voc.run(mapOf("mel" to floats(mel, 1, bins.toLong(), len.toLong()))).use { out ->
                         @Suppress("UNCHECKED_CAST")
                         val re = (out.get("real").get().value as Array<Array<FloatArray>>)[0]
