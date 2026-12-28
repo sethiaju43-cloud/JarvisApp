@@ -15,6 +15,23 @@ object OdiaVoiceLogic {
         return out
     }
 
+    /** Odia akshar Roman se zyada hon tabhi nayi awaaz */
+    fun isOdia(text: String): Boolean {
+        val odia = text.count { it in '\u0B00'..'\u0B7F' }
+        return odia > 0 && odia > text.count { it in 'a'..'z' || it in 'A'..'Z' }
+    }
+
+    /** Lambe jawab ko chhote vaakyon mein */
+    fun sentences(text: String, max: Int = 160): List<String> =
+        text.split(Regex("(?<=[।?!.\\n])")).map { it.trim() }.filter { it.isNotEmpty() }.flatMap { s ->
+            val out = mutableListOf("")
+            for (word in s.split(' ')) {
+                if (out.last().isNotEmpty() && out.last().length + word.length >= max) out.add("")
+                out[out.lastIndex] = (out.last() + " " + word).trim()
+            }
+            out
+        }
+
     fun durations(logw: FloatArray, scale: Float): FloatArray =
         FloatArray(logw.size) { ceil(exp(logw[it])) * scale }
 

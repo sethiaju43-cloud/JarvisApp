@@ -100,7 +100,7 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         b.btnMore.setOnClickListener { showMenu(it) }
         b.btnAttach.setOnClickListener { showAttachMenu(it) }
         b.btnStopSpeak.setOnClickListener {
-            tts?.stop()
+            stopSpeech()
             b.btnStopSpeak.visibility = View.GONE
         }
         b.tvModel.setOnClickListener { startActivity(Intent(this, ModelsActivity::class.java)) }
@@ -165,7 +165,7 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         autoListening = false
         bargeIn.stop()
         if (voice?.listening == true) voice?.cancel()
-        tts?.stop()
+        stopSpeech()
         super.onPause()
     }
 
@@ -290,7 +290,7 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         if (!screenResumed || isFinishing || isDestroyed) return
         val v = voice ?: return
         if (v.listening) return
-        tts?.stop()
+        stopSpeech()
         b.btnStopSpeak.visibility = View.GONE
         cancelAutoListen()
         autoListening = true
@@ -347,7 +347,7 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private fun startVoice() {
         cancelAutoListen()
         autoListening = false
-        tts?.stop()
+        stopSpeech()
         voice?.start()
     }
 
@@ -556,12 +556,12 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 queuedText = text
                 Brain.requestStop()
                 PdfReader.requestStop()
-                tts?.stop()
+                stopSpeech()
                 Toast.makeText(this, "Purana rok diya, ab ye le rahi hun ⏳", Toast.LENGTH_SHORT).show()
             }
             return
         }
-        tts?.stop()
+        stopSpeech()
         val image = pendingImage
         val file = pendingFile
         pendingImage = null
@@ -790,6 +790,22 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         if (t == null || !ttsReady || ttsFailed) return false
         val s = Honesty.spokenText(text)
         if (s.isEmpty()) return false
+        OdiaSpeaker.stop()
+        if (OdiaVoiceLogic.isOdia(s) && OdiaSpeaker.ready(this)) {
+            t.stop()
+            b.btnStopSpeak.visibility = View.VISIBLE
+            AvatarSpeech.start(s)
+            OdiaSpeaker.say(this, s) { done ->
+                runOnUiThread {
+                    if (!isDestroyed) {
+                        AvatarSpeech.stop()
+                        b.btnStopSpeak.visibility = View.GONE
+                        if (done) afterSpeech()
+                    }
+                }
+            }
+            return true
+        }
         val okVoice = VoiceHelper.apply(this, t, s)
         if (!okVoice && !voiceWarned && VoiceHelper.speakLang(this, s) == "en") {
             voiceWarned = true
@@ -810,6 +826,11 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         return rc == TextToSpeech.SUCCESS
     }
 
+    private fun stopSpeech() {
+        OdiaSpeaker.stop()
+        tts?.stop()
+    }
+
     override fun onDestroy() {
         cancelAutoListen()
         autoListening = false
@@ -818,7 +839,7 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         voice?.destroy()
         ModelRouter.onStatus = null
         ModelRouter.onPartial = null
-        tts?.stop()
+        stopSpeech()
         tts?.shutdown()
         super.onDestroy()
     }

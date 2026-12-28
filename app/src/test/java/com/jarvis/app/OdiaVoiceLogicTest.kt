@@ -14,4 +14,9 @@ class OdiaVoiceLogicTest {
         val z = Array(513) { FloatArray(3) }
         assertEquals(512, OdiaVoiceLogic.istft(z, z, 1024, 256).size)
     }
+    @Test fun pehchaan() {
+        assertEquals(true, OdiaVoiceLogic.isOdia("ନମସ୍କାର ok"))
+        assertEquals(false, OdiaVoiceLogic.isOdia("Namaskar"))
+    }
+    @Test fun vaakya() = assertEquals(listOf("କ।", "ଖ!"), OdiaVoiceLogic.sentences("କ।\nଖ!"))
 }
