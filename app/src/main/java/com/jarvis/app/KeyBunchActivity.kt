@@ -19,33 +19,43 @@ class KeyBunchActivity : ScreenActivity() {
         input.minLines = 5
         input.maxLines = 12
         val status = UiKit.text(c, "", 13f)
-        // jin chabiyon ki shuruaat se company pata na chale
-        val choices = listOf("Chhod do", "Mistral", "OpenAI", "DeepSeek", "SambaNova", "Cohere")
-        var pick = 0
-        fun label() = "Pehchaan na hone wali chabi: " + choices[pick]
-        var chooser: android.widget.TextView? = null
-        chooser = UiKit.button(c, label()) {
-            pick = (pick + 1) % choices.size
-            chooser?.text = label()
-        }
+        val have = UiKit.text(c, KeyBunch.summary(c), 14f)
+        container.addView(have)
         container.addView(input)
-        container.addView(chooser)
+        var busy = false
         container.addView(UiKit.button(c, "💾 Pehchano aur save karo") {
             val keys = KeyBunchLogic.split(input.text.toString())
-            val groups = keys.groupBy { KeyBunchLogic.company(it) ?: choices[pick] }
-            val out = StringBuilder()
-            val left = mutableListOf<String>()
-            for ((company, list) in groups) {
-                val total = if (company == choices[0]) 0 else KeyBunch.add(c, company, list)
-                if (total > 0) {
-                    out.append("✅ ").append(company).append(": ").append(total).append(" chabi\n")
-                } else {
-                    left.addAll(list)
-                    out.append("❓ save nahi hui: ").append(list.joinToString { KeyBunchLogic.mask(it) }).append('\n')
-                }
+            if (keys.isEmpty()) {
+                status.text = "Koi chabi nahi mili."
+            } else if (!busy) {
+                busy = true
+                status.text = "Pehchan rahi hun... " + keys.size + " chabi"
+                Thread {
+                    // Pakki shuruaat se turant; baaki company ki official site par jaanch kar
+                    val found = keys.map { key ->
+                        key to (KeyBunchLogic.company(key) ?: PlatformDetect.detect(key)?.platform?.name)
+                    }
+                    runOnUiThread {
+                        val out = StringBuilder()
+                        val left = mutableListOf<String>()
+                        for ((company, pairs) in found.groupBy { it.second }) {
+                            val list = pairs.map { it.first }
+                            val total = if (company == null) 0 else KeyBunch.add(c, company, list)
+                            if (total > 0) {
+                                out.append("✅ ").append(company).append(": ").append(total).append(" chabi\n")
+                            } else {
+                                left.addAll(list)
+                                out.append("❌ save nahi hui: ").append(list.joinToString { KeyBunchLogic.mask(it) }).append('\n')
+                            }
+                        }
+                        if (left.isNotEmpty()) out.append("Internet aur chabi check karo, phir dobara dabao.")
+                        input.setText(left.joinToString("\n"))
+                        status.text = out.toString()
+                        have.text = KeyBunch.summary(c)
+                        busy = false
+                    }
+                }.start()
             }
-            input.setText(left.joinToString("\n"))
-            status.text = if (keys.isEmpty()) "Koi chabi nahi mili." else out.toString()
         })
         var sure = false
         container.addView(UiKit.button(c, "🗑 Extra chabiyan hatao") {
@@ -56,6 +66,7 @@ class KeyBunchActivity : ScreenActivity() {
                 sure = false
                 KeyBunch.clear(c)
                 status.text = "✅ Extra chabiyan hat gayi."
+                have.text = KeyBunch.summary(c)
             }
         })
         container.addView(status)

@@ -17,6 +17,16 @@ object KeyBunch {
         ?: CUSTOM.firstOrNull { ProviderRegistry.platformName(ctx, it) == company }
         ?: CUSTOM.firstOrNull { ProviderRegistry.key(ctx, it).isBlank() && ProviderRegistry.baseUrl(ctx, it).isBlank() }
 
+    /** Har company mein kitni chabi hain */
+    fun summary(ctx: Context): String {
+        val lines = (SLOT.map { it.value to it.key } + CUSTOM.map { it to ProviderRegistry.platformName(ctx, it) })
+            .mapNotNull { (id, company) ->
+                val count = (list(ctx, id) + ProviderRegistry.key(ctx, id)).filter { it.isNotBlank() }.distinct().size
+                if (count == 0) null else "• " + company.ifBlank { "Custom" } + ": " + count + " chabi"
+            }
+        return if (lines.isEmpty()) "Abhi koi chabi save nahi hai." else "📋 Aapke paas:\n" + lines.joinToString("\n")
+    }
+
     /** Kitni chabi ab is company mein hain; 0 = jagah nahi mili */
     fun add(ctx: Context, company: String, keys: List<String>): Int {
         val id = slot(ctx, company) ?: return 0
