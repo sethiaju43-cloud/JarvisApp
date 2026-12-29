@@ -20,6 +20,7 @@ object Macros {
 
     fun handle(ctx: Context, raw: String): String? {
         EyeTap.handle(ctx, raw)?.let { return it }
+        ChatSend.handle(ctx, raw)?.let { return it }
         ContactSearch.handle(ctx, raw)?.let { return it }
         val said = raw.trim().trimEnd('.', '?', '।')
         val found = appName.find(said) ?: return null

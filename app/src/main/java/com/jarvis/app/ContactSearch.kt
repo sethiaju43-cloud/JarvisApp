@@ -42,6 +42,10 @@ object ContactSearch {
     /** User ne "profile" bola: chat khulti hai, profile ke liye upar naam par tap karna padta hai (ye sach batate hain) */
     private var wantProfile = false
 
+    /** Aakhri khuli chat, "likh kar send karo" ke liye */
+    var lastChat = ""
+    var lastChatAt = 0L
+
     private fun openRow(svc: JarvisAccessibilityService, name: String): String {
         pending = emptyList()
         val profileNote = wantProfile
@@ -61,6 +65,8 @@ object ContactSearch {
             i++
         }
         return if (open) {
+            lastChat = name
+            lastChatAt = System.currentTimeMillis()
             "$name ki chat khul gayi 💬" + (if (profileNote) "\nProfile dekhne ke liye chat mein upar naam par tap karo 👆" else "")
         } else {
             "$name par tap kiya, par chat khuli pakka nahi dikhi, ek baar dekh lo 👀"

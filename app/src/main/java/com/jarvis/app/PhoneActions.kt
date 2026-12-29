@@ -241,7 +241,7 @@ object PhoneActions {
         return check()
     }
 
-    private fun whatsapp(context: Context, arg: String): String {
+    internal fun whatsapp(context: Context, arg: String): String {
         val idx = arg.indexOf("::")
         val target: String
         val msg: String
