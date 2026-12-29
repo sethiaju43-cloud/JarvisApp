@@ -39,12 +39,16 @@ object FileFind {
         val app = ctx.applicationContext
         if (FileCmdLogic.no(said)) return "Theek hai, kuch nahi kiya 👍"
         if (list.size == 1 && FileCmdLogic.yes(said)) {
-            return if (act == FileCmdLogic.Act.DELETE) trash(app, list[0]) else open(app, list[0])
+            return when (act) {
+                FileCmdLogic.Act.DELETE -> trash(app, list[0])
+                FileCmdLogic.Act.SEND -> send(app, list[0])
+                else -> open(app, list[0])
+            }
         }
         val i = FileCmdLogic.pick(said, list.size) ?: return null
         if (act == FileCmdLogic.Act.DELETE) return confirmDelete(list[i])
-        remember(FileCmdLogic.Act.OPEN, list)
-        return open(app, list[i])
+        remember(act, list)
+        return if (act == FileCmdLogic.Act.SEND) send(app, list[i]) else open(app, list[i])
     }
 
     /** kholo / delete / folder */
@@ -60,11 +64,15 @@ object FileFind {
         if (found.size == 1) {
             if (cmd.act == FileCmdLogic.Act.DELETE) return confirmDelete(top[0])
             remember(cmd.act, top)
-            return open(app, top[0])
+            return if (cmd.act == FileCmdLogic.Act.SEND) send(app, top[0]) else open(app, top[0])
         }
         remember(cmd.act, top)
         val lines = top.mapIndexed { i, f -> (i + 1).toString() + ". " + f.name + " (" + size(f.length()) + ")" }
-        val ask = if (cmd.act == FileCmdLogic.Act.DELETE) "Kaunsi delete karun?" else "Kaunsi kholun?"
+        val ask = when (cmd.act) {
+            FileCmdLogic.Act.DELETE -> "Kaunsi delete karun?"
+            FileCmdLogic.Act.SEND -> "Kaunsi bhejun?"
+            else -> "Kaunsi kholun?"
+        }
         val more = if (found.size > 4) "\n(" + found.size + " mili, nayi 4 dikhayi. Poora naam bolo to aur saaf hoga.)" else ""
         return lines.joinToString("\n") + more + "\n" + ask + " \"pehla wala\" ya \"2\" bolo."
     }
@@ -104,6 +112,24 @@ object FileFind {
             ErrorLog.record(app, "file-open", e)
             "Ye file kholne wali app nahi mili 😕 " + f.name
         }
+    }
+
+    /** WhatsApp kholta hai; chat aur bhejne ka button user khud dabata hai */
+    private fun send(app: Context, f: File): String {
+        val mime = android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(f.extension.lowercase()) ?: "*/*"
+        for (pkg in listOf("com.whatsapp", "com.whatsapp.w4b")) {
+            try {
+                val uri = androidx.core.content.FileProvider.getUriForFile(app, app.packageName + ".eye", f)
+                app.startActivity(
+                    Intent(Intent.ACTION_SEND).setType(mime).setPackage(pkg).putExtra(Intent.EXTRA_STREAM, uri)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                )
+                return "WhatsApp khol rahi hun 📤 " + f.name + "\nChat chuno aur bhejne wala button dabao."
+            } catch (e: Exception) {
+                ErrorLog.record(app, "file-send", e)
+            }
+        }
+        return "WhatsApp nahi khul paya 😕"
     }
 
     /** Folder ki nayi files chat mein dikhao (pakka), aur Files app bhi kholne ki koshish karo */

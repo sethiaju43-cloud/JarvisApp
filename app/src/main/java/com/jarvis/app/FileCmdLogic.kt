@@ -2,7 +2,7 @@ package com.jarvis.app
 
 /** File/folder kholne aur delete karne ke hukm (pure code) */
 object FileCmdLogic {
-    enum class Act { OPEN, DELETE, FOLDER }
+    enum class Act { OPEN, DELETE, FOLDER, SEND }
     data class Cmd(val act: Act, val words: List<String>)
 
     private val FILE = setOf("file", "फाइल", "फ़ाइल", "फाईल", "pdf", "पीडीएफ")
@@ -15,6 +15,25 @@ object FileCmdLogic {
         "ki", "ka", "की", "का", "ke", "के", "ko", "को", "karo", "करो", "kar", "कर", "do", "दो", "de", "दे", "zara", "जरा",
         "phone", "फोन", "mein", "में", "us", "is", "उस", "इस", "jo", "जो", "hai", "है"
     )
+    private val SEND = setOf("bhejo", "bhej", "bhejdo", "send", "भेजो", "भेज", "सेंड")
+    private val WHATSAPP = setOf("whatsapp", "व्हाट्सएप", "व्हाट्सऐप", "वॉट्सऐप", "वाट्सएप", "व्हाट्सअप")
+
+    /**
+     * "resume file whatsapp par bhejo". Hukm bhejne wale shabd par hi khatam ho aur "ki" na ho,
+     * taaki "Ramesh ko whatsapp bhejo ki file mil gayi" message hi rahe.
+     */
+    private fun parseSend(w: List<String>): Cmd? {
+        if (w.none { it in WHATSAPP } || w.none { it in FILE }) return null
+        if (w.any { it == "ki" || it == "कि" }) return null
+        val last = if (w.last() in setOf("do", "de", "karo", "दो", "दे", "करो")) w.dropLast(1) else w
+        if (last.lastOrNull() !in SEND) return null
+        // "ramesh ko": aadmi ka naam file ka naam nahi (chat WhatsApp mein chunte hain)
+        val person = w.indices.filter { i -> i + 1 < w.size && w[i + 1] in setOf("ko", "को") && w[i] !in FILE }
+        val skip = SEND + WHATSAPP + FILLER + setOf("par", "pe", "पर", "पे")
+        val rest = w.filterIndexed { i, it -> i !in person && it !in skip && (it !in FILE || it == "pdf" || it == "पीडीएफ") }
+        return Cmd(Act.SEND, rest.map { FileFindLogic.ENGLISH[it] ?: it })
+    }
+
     // bola hua naam -> asli folder
     val FOLDERS = mapOf(
         "download" to "Download", "downloads" to "Download", "डाउनलोड" to "Download", "डाउनलोड्स" to "Download",
@@ -29,6 +48,7 @@ object FileCmdLogic {
     fun parse(text: String): Cmd? {
         val w = words(text)
         if (w.size > 10 || w.any { it in STOP }) return null
+        parseSend(w)?.let { return it }
         val open = w.any { it in OPEN }
         val del = w.any { it in DELETE }
         if (open == del) return null

@@ -34,4 +34,12 @@ class FileCmdTest {
         assertFalse(FileCmdLogic.yes("nahi"))
         assertTrue(FileCmdLogic.no("rehne do"))
     }
+
+    @org.junit.Test
+    fun whatsappBhejna() {
+        org.junit.Assert.assertEquals(Cmd(Act.SEND, listOf("resume")), FileCmdLogic.parse("meri resume file whatsapp par bhejo"))
+        org.junit.Assert.assertEquals(Cmd(Act.SEND, listOf("bill")), FileCmdLogic.parse("bill wali फाइल रमेश को व्हाट्सएप पर भेज दो"))
+        org.junit.Assert.assertNull(FileCmdLogic.parse("ramesh ko whatsapp bhejo ki file mil gayi"))
+        org.junit.Assert.assertNull(FileCmdLogic.parse("ramesh ko whatsapp par hello bhejo"))
+    }
 }
