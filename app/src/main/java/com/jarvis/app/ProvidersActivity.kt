@@ -25,6 +25,9 @@ class ProvidersActivity : ScreenActivity() {
                 "  (badalne ke liye dabao)") {
             ProviderRegistry.setStrongFirst(c, !ProviderRegistry.strongFirst(c)); rebuild()
         })
+        container.addView(UiKit.button(c, "🔑 Chabi ka gucchha (saari chabi ek jagah)") {
+            startActivity(Intent(c, KeyBunchActivity::class.java))
+        })
         container.addView(UiKit.button(c, "🗣 Odia awaaz (test)") {
             startActivity(Intent(c, OdiaVoiceActivity::class.java))
         })

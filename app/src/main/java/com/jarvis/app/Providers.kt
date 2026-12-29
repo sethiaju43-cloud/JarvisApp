@@ -48,7 +48,7 @@ object PlatformDetect {
         Platform("Groq", "https://api.groq.com/openai/v1", listOf("gsk_")),
         Platform("OpenRouter", "https://openrouter.ai/api/v1", listOf("sk-or-")),
         Platform("Cerebras", "https://api.cerebras.ai/v1", listOf("csk-")),
-        Platform("Google Gemini", "https://generativelanguage.googleapis.com/v1beta/openai", listOf("AIza"), vision = true),
+        Platform("Google Gemini", "https://generativelanguage.googleapis.com/v1beta/openai", listOf("AIza", "AQ."), vision = true),
         Platform("xAI Grok", "https://api.x.ai/v1", listOf("xai-")),
         Platform("NVIDIA", "https://integrate.api.nvidia.com/v1", listOf("nvapi-")),
         Platform("Fireworks", "https://api.fireworks.ai/inference/v1", listOf("fw_")),
@@ -599,7 +599,21 @@ class OnlineBackend(
 
     private fun client(): okhttp3.OkHttpClient = if (fastMode) NetFast.client else Net.api
 
+    /** Limit ya galat chabi par gucchhe ki agli chabi (ek sawaal mein zyada se zyada 5) */
     override fun call(req: RouterRequest): Outcome {
+        var out = callOnce(req)
+        var tries = 0
+        while (!out.ok && (out.kind == ErrKind.AUTH || out.kind == ErrKind.QUOTA || out.kind == ErrKind.RATE_LIMIT) &&
+            tries < 5 && KeyBunch.rotate(ctx, p.id)
+        ) {
+            tries++
+            ModelRouter.health.clear(p.id)
+            out = callOnce(req)
+        }
+        return out
+    }
+
+    private fun callOnce(req: RouterRequest): Outcome {
         fastMode = SpeedLogic.fast(req.task)
         taskNow = req.task
         // Galat key ya internet/server dikkat ho to us provider ke baaki models par bekaar request mat bhejo
