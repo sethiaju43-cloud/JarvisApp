@@ -768,8 +768,10 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         b.rv.scrollToPosition(messages.size - 1)
     }
 
-    private fun fillPlaceholder(text: String, speakIt: Boolean = true, spoken: String? = null) {
+    private fun fillPlaceholder(reply: String, speakIt: Boolean = true, spoken: String? = null) {
         val p = curPh ?: return
+        // andar ka screen data (AI ke liye) user ko na dikhe
+        val text = reply.substringBefore("\n[SCREEN NOW").trim()
         val idx = messages.indexOfFirst { it === p }
         curPh = null
         if (idx < 0) return

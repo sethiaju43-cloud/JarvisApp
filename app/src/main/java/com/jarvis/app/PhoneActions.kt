@@ -337,6 +337,13 @@ object PhoneActions {
         }
     }
 
+    /** Naam se (label, number); permission na ho ya kai milen to null */
+    internal fun contact(context: Context, name: String): Pair<String, String>? = try {
+        findContact(context, name)
+    } catch (e: SecurityException) {
+        null
+    }
+
     private fun findContact(context: Context, name: String): Pair<String, String>? {
         val want = name.lowercase().replace(" ", "")
         if (want.length < 2) return null

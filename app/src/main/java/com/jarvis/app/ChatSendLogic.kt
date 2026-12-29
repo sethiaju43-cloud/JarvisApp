@@ -14,6 +14,25 @@ object ChatSendLogic {
         RegexOption.IGNORE_CASE
     )
 
+    private val WA = Regex("whatsapp|व्हाट्सएप|व्हाट्सऐप|वॉट्सऐप|वाट्सएप", RegexOption.IGNORE_CASE)
+    private val LEAD = Regex(
+        "^.*?(?:whatsapp|व्हाट्सएप|व्हाट्सऐप|वॉट्सऐप|वाट्सएप)(?: (?:ओपन करो|खोलो|kholo|open karo|में|mein|पर|par|पे|pe))?(?: (?:और|aur|फिर|phir))? ",
+        RegexOption.IGNORE_CASE
+    )
+    private val NAMED = Regex("^(.+?) (?:को|ko) (.+)$", RegexOption.IGNORE_CASE)
+
+    /** "WhatsApp ... <naam> को <message> लिखकर send karo": head = naam */
+    fun direct(said: String): Parts? {
+        val clean = said.trim().trimEnd('.', '?', '!', '।').replace(TAIL, "")
+        if (!WA.containsMatchIn(clean)) return null
+        val before = SEND.find(clean)?.groupValues?.get(1)?.trim() ?: return null
+        if (SPLIT.containsMatchIn(before)) return null
+        val m = NAMED.find(before.replace(LEAD, "")) ?: return null
+        val name = m.groupValues[1].replace(WA, "").trim()
+        if (name.isBlank()) return null
+        return Parts(name, m.groupValues[2].trim())
+    }
+
     fun parse(said: String): Parts? {
         val clean = said.trim().trimEnd('.', '?', '!', '।').replace(TAIL, "")
         val before = SEND.find(clean)?.groupValues?.get(1)?.trim() ?: return null
