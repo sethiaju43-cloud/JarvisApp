@@ -6,13 +6,18 @@ import android.content.Context
 object ChatSend {
     private var waiting: Pair<String, String>? = null
     private var askedAt = 0L
+    private var heardName: Pair<String, String>? = null
 
     fun handle(ctx: Context, raw: String): String? {
         val pending = waiting
         if (pending != null) {
             waiting = null
             if (System.currentTimeMillis() - askedAt < 120000L) {
-                if (WhatsAppLogic.isYes(raw)) return PhoneActions.whatsapp(ctx, pending.first + "::" + pending.second)
+                if (WhatsAppLogic.isYes(raw)) {
+                    heardName?.let { Heard.learn(ctx, it.first, it.second) }
+                    heardName = null
+                    return PhoneActions.whatsapp(ctx, pending.first + "::" + pending.second)
+                }
                 if (WhatsAppLogic.isNo(raw) || WhatsAppLogic.isCancel(raw)) return "Theek hai, nahi bheja 🙂"
             }
         }
@@ -22,6 +27,7 @@ object ChatSend {
             val found = PhoneActions.contact(ctx, spoken) ?: PhoneActions.contact(ctx, spoken.substringBefore(' '))
                 ?: return "\"$spoken\" naam ka ek pakka contact nahi mila 😕 Poora naam bolo (Contacts permission bhi dekho)."
             waiting = found.second to d.message
+            heardName = d.head to found.first
             askedAt = System.currentTimeMillis()
             return "${found.first} ko ye bhejun?\n\n\"${d.message}\"\n\nhaan / na"
         }
@@ -36,6 +42,7 @@ object ChatSend {
             return if (opened.isBlank()) null else opened + "\nChat khulne ke baad \"… likh kar send karo\" bolo."
         }
         waiting = name to parts.message
+        heardName = null
         askedAt = System.currentTimeMillis()
         return "$name ko ye bhejun?\n\n\"${parts.message}\"\n\nhaan / na"
     }

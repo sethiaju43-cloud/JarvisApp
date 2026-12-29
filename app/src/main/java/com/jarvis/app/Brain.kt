@@ -790,7 +790,7 @@ object Brain {
         } else {
             names.append("(is sawaal mein zaroorat nahi)")
         }
-        val memLine = MemoryStore.contextLine(context, userText) + PastChats.line(context, userText) +
+        val memLine = Heard.line(context) + MemoryStore.contextLine(context, userText) + PastChats.line(context, userText) +
             VoiceHints.line(context, userText)
         val sysOnline = Prompts.online(context, task, appLine, timeLine, memLine, names.toString())
         val sysLocal = Prompts.local(context, task, timeLine, memLine)

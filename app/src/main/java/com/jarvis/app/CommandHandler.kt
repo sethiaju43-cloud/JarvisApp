@@ -186,7 +186,10 @@ object CommandHandler {
     // Ek samay mein ek hi command chale (ab ye peeche ke thread se bulaya jaata hai)
     private val handleLock = Any()
 
-    fun handle(context: Context, raw: String): String? {
+    fun handle(context: Context, heard: String): String? {
+        Heard.command(context, heard)?.let { return it }
+        // sikhaye hue galat shabd pehle sahi karo
+        val raw = HeardLogic.apply(heard, Heard.words(context))
         Manager.handle(context, raw)?.let { return it }
         PersonaSwitch.handle(context, raw)?.let { return it }
         PayGuard.lastUserText = raw
