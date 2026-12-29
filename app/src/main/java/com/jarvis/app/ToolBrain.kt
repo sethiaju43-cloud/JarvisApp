@@ -29,7 +29,14 @@ object ToolBrain {
         if (lastTrace.isBlank()) "Abhi tak tool-mode ka koi kaam nahi hua." else "Pichla tool-mode trace:\n" + lastTrace
 
     fun system(ctx: Context, timeLine: String, memLine: String): String =
-        Prompts.toolOnly(ctx, timeLine, memLine) + ToolPrompt.RULES
+        Prompts.toolOnly(ctx, timeLine, memLine) + ToolPrompt.RULES + UNDERSTAND
+
+    private const val UNDERSTAND = "\n\nSAMAJH KE NIYAM:\n" +
+        "1. User bolkar likhta hai, shabd galat ho sakte hain. Matlab samjho: kya kaam, kisko, kaunsi cheez.\n" +
+        "2. Message, photo ya file bhejne se pehle ek line mein dohrao (kisko, kya) aur haan/na pucho.\n" +
+        "3. Naam, photo ya file mein shak ho to andaza mat lagao, ek chhota sawaal pucho.\n" +
+        "4. Har kadam ke baad screen dekho. Ek button dabna kaam poora hona nahi hai.\n" +
+        "5. Kaam na ho to saaf batao kahan atka."
 
     /** null = tool path use nahi ho sakta (koi online provider nahi), Brain purane tareeke se chale */
     fun run(ctx: Context, history: List<Pair<String, String>>, system: String, stop: () -> Boolean, command: String = ""): AgentResult? {
@@ -59,7 +66,7 @@ object ToolBrain {
         lastTrace = (agent.trace + tail).joinToString("\n")
         // Kaam poora hua aur theek raha: seekh lo, taaki agli baar bina API ke ho jaye
         val finished = (res is AgentResult.Done && !res.text.contains("😕") && res.text != "Ruk gayi 🛑") || res is AgentResult.NeedConfirm
-        if (finished && !stop() && command.isNotBlank() && TaskMemory.learn(ctx, command, agent.executedCalls, agent.hadFailure)) {
+        if (finished && !LearnGuard.skip(command, (res as? AgentResult.Done)?.text.orEmpty()) && !stop() && command.isNotBlank() && TaskMemory.learn(ctx, command, agent.executedCalls, agent.hadFailure)) {
             val note = "\n🧠 Ye tareeka yaad kar liya: agli baar yahi kaam bina API ke ho jayega."
             if (res is AgentResult.Done) return AgentResult.Done(res.text + note, res.steps)
             if (res is AgentResult.NeedConfirm) return AgentResult.NeedConfirm(res.question + note, res.line, res.steps)

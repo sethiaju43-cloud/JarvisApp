@@ -22,7 +22,10 @@ object FileCmdLogic {
      * "resume file whatsapp par bhejo". Hukm bhejne wale shabd par hi khatam ho aur "ki" na ho,
      * taaki "Ramesh ko whatsapp bhejo ki file mil gayi" message hi rahe.
      */
-    private fun parseSend(w: List<String>): Cmd? {
+    private fun parseSend(all: List<String>): Cmd? {
+        // aakhir ka "theek hai" hukm ka hissa nahi
+        var w = all
+        while (w.size > 2 && w[w.size - 2] in setOf("theek", "thik", "ठीक") && w.last() in setOf("hai", "है")) w = w.dropLast(2)
         if (w.none { it in WHATSAPP } || w.none { it in FILE }) return null
         if (w.any { it == "ki" || it == "कि" }) return null
         val last = if (w.last() in setOf("do", "de", "karo", "दो", "दे", "करो")) w.dropLast(1) else w
