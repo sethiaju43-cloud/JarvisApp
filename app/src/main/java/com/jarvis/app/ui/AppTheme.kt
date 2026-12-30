@@ -66,31 +66,7 @@ object AppTheme {
 
     /** 25 design */
     val all: List<ThemeDef> = listOf(
-        th("bijli_neela", "\u26A1 Bijli Neela", "#02040F", "#0A1A4A", "#001A33", "#3DD6FF", "#B388FF", "bijali"),
-        th("thunder_gold", "\u26A1 Thunder Gold", "#07070D", "#1A1A2E", "#2A2208", "#FFE600", "#00E5FF", "bijali"),
-        th("bijli_jamuni", "\u26A1 Bijli Jamuni", "#0A0014", "#2A0050", "#12002B", "#E040FF", "#7C4DFF", "bijali"),
-        th("toofan", "\u26C8 Toofan", "#0B0B1A", "#1B1033", "#08121F", "#C8A2FF", "#FFE66D", "storm"),
-        th("jarvis", "\uD83D\uDC9A Jarvis Classic", "#050B14", "#07202B", "#04141C", "#19F5C8", "#2BFF7A", "matrix"),
-        th("ironman", "\uD83E\uDDBE Ironman", "#1A0505", "#3B0A0A", "#240303", "#FFC93C", "#FF3B3B", "rays"),
-        th("aurora", "\uD83C\uDF0C Aurora", "#021B1A", "#14123A", "#1B0B3A", "#5EFFC1", "#A66BFF", "aurora"),
-        th("galaxy", "\uD83C\uDF00 Galaxy", "#05010F", "#1A0B3B", "#0B0620", "#FF7AD9", "#7AA7FF", "galaxy"),
-        th("sunset", "\uD83C\uDF07 Sunset", "#1F0A33", "#7A1F5C", "#E8573A", "#FFD166", "#FF6B9A", "waves"),
-        th("ocean", "\uD83C\uDF0A Ocean", "#00131F", "#003B5C", "#00203A", "#00E5FF", "#4DFFB8", "bubbles"),
-        th("sakura", "\uD83C\uDF38 Sakura", "#2A0A1A", "#5C1A3A", "#3A0F28", "#FF8FB8", "#FFC2D9", "hearts"),
-        th("jungle", "\uD83C\uDF3F Jungle", "#031A0A", "#0B3B1A", "#052512", "#7CFF6B", "#E0FF4F", "fireflies"),
-        th("lava", "\uD83D\uDD25 Lava", "#1A0500", "#4A0E00", "#2A0800", "#FF7A1A", "#FFD23F", "embers"),
-        th("ice", "\u2744\uFE0F Ice", "#061826", "#123B5A", "#0A2438", "#BDF0FF", "#7FB8FF", "snow"),
-        th("cyberpunk", "\uD83D\uDD79 Cyberpunk", "#0D0221", "#2B0A4F", "#1A0536", "#FF2A6D", "#05D9E8", "grid"),
-        th("gold", "\uD83D\uDC51 Gold Royal", "#0F0A02", "#2A1D05", "#1A1203", "#FFD54F", "#FFAB40", "stars"),
-        th("midnight", "\uD83C\uDF19 Midnight", "#000000", "#0A0A14", "#05050A", "#8FA3FF", "#FF8FD1", "stars"),
-        th("candy", "\uD83C\uDF6D Candy Pop", "#2A0A4A", "#5A0F7A", "#3A0A5A", "#FF5CCB", "#5CFFE0", "confetti"),
-        th("matcha", "\uD83C\uDF75 Matcha", "#0A1A12", "#1F3B2A", "#12261B", "#B5F26B", "#6BF2C8", "bubbles"),
-        th("rosegold", "\uD83C\uDF39 Rose Gold", "#1F0F14", "#4A2530", "#2E161E", "#FFB6A3", "#FFD9A8", "rays"),
-        th("neonrain", "\uD83C\uDF06 Neon Rain", "#02030A", "#101030", "#07071C", "#00FFA3", "#FF00E5", "rain"),
-        th("violet", "\uD83D\uDD2E Violet Dream", "#120A2E", "#3A1A7A", "#1E0F4A", "#C77DFF", "#7DF9FF", "rings"),
-        th("cotton", "\uD83C\uDF6C Cotton Candy (light)", "#FFE3F1", "#E3E8FF", "#D6FFF4", "#D6338F", "#5B5BD6", "bubbles", true),
-        th("sunrise", "\uD83C\uDF05 Sunrise (light)", "#FFF3D6", "#FFD9B3", "#FFC9C9", "#E8590C", "#C2255C", "rays", true),
-        th("mint", "\uD83C\uDF43 Mint (light)", "#E6FFF5", "#CFF5FF", "#D8F5E6", "#00A878", "#0077B6", "waves", true)
+        th("jarvis", "Jarvis Neon", "#050A1F", "#14224F", "#0B1230", "#2BD9FF", "#FF2BD0", "matrix")
     )
 
     /** Background animations: id to naam */

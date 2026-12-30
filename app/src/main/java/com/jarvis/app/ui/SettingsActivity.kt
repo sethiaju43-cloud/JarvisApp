@@ -34,9 +34,6 @@ class SettingsActivity : ScreenActivity() {
         }
         val sp = Prefs.sp(this)
 
-        container.addView(UiKit.button(c, "\uD83C\uDFA8 Design / Theme / Wallpaper badlo") {
-            startActivity(Intent(c, DesignActivity::class.java))
-        })
 
         // ---------- AI ----------
         container.addView(UiKit.section(c, "🤖 AI aur Models"))
@@ -359,12 +356,6 @@ class SettingsActivity : ScreenActivity() {
         container.addView(cc)
         container.addView(UiKit.button(c, "🔐 Permissions") { startActivity(Intent(c, PermissionsActivity::class.java)) })
 
-        // ---------- Dikhawat ----------
-        container.addView(UiKit.section(c, "\uD83C\uDFA8 Dikhawat"))
-        container.addView(UiKit.button(c, "\uD83C\uDFA8 Design badlo: theme, bijli animation, wallpaper, DP") {
-            startActivity(Intent(c, DesignActivity::class.java))
-        })
-        container.addView(UiKit.text(c, "25 theme, 17 animation (bijli, aurora, galaxy...), gallery wallpaper aur DP frame. Battery Saver ON ho to animation apne aap ruk jati hai.", 12f, dim = true))
 
         // ---------- Memory & privacy ----------
         container.addView(UiKit.section(c, "🧠 Memory aur Privacy"))

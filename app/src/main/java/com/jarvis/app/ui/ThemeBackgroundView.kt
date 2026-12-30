@@ -648,7 +648,8 @@ class ThemeBackgroundView @JvmOverloads constructor(ctx: Context, attrs: Attribu
                 val a = (255f * f * f * 0.75f).toInt()
                 if (a <= 4) continue
                 val idx = Math.floorMod(i * 31 + row * 17 + (if (k == 0) tick * 7 else tick / 3), glyphs.size)
-                paint.color = if (k == 0) AppTheme.mix(t.accent, Color.WHITE, 0.8f) else t.accent
+                val rgb = when (i % 3) { 0 -> Color.rgb(255, 43, 77); 1 -> Color.rgb(43, 255, 136); else -> Color.rgb(43, 157, 255) }
+                paint.color = if (k == 0) AppTheme.mix(rgb, Color.WHITE, 0.8f) else rgb
                 paint.alpha = a.coerceIn(0, 255)
                 charBuf[0] = glyphs[idx]
                 c.drawText(charBuf, 0, 1, x, (row + 1) * cell, paint)
