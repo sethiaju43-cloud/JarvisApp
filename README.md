@@ -39,3 +39,8 @@ See [docs/STRUCTURE.md](docs/STRUCTURE.md).
 - No on-device UI tests yet.
 - Some screen automation depends on the other app's layout and can fail after that app updates.
 - Small offline models are weaker than online ones, especially in Hindi.
+
+## License
+
+Open source under the [MIT License](LICENSE). Free to use, change and share; keep the copyright notice.
+Third-party components keep their own licences (see [docs/THIRD_PARTY_NOTICES.md](docs/THIRD_PARTY_NOTICES.md)).
