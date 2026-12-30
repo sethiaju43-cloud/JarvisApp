@@ -76,22 +76,6 @@ object CommandHandler {
         " aur ", " phir ", " fir ", " uske baad ", " then ", " and ", " और ", " फिर "
     )
 
-    // Alag-alag kaam ke shabd (2 ya zyada group mile to vaakya mein kai kaam hain)
-    private val actionGroups = listOf(
-        listOf("khol", "open"),
-        listOf("search", "dhundo"),
-        listOf("type", "likho", "likh "),
-        listOf("click", "dabao", "dabaao", "tap", "select", "play"),
-        listOf("scroll"),
-        listOf("call"),
-        listOf("location"),
-        listOf("alarm", "timer"),
-        listOf("photo", "selfie"),
-        listOf("bhejo", "send", "bhej "),
-        listOf("fullscreen", "full screen", "bada"),
-        listOf("back", "home", "recent")
-    )
-
     private var scrollToken = 0
 
     // "bhool jao" ke baad confirm ka intezaar (waqt, 0 = kuch nahi)
@@ -175,11 +159,7 @@ object CommandHandler {
         if (padded.contains(" sms ")) return false
         if (connectors.any { padded.contains(it) }) return true
         // "aur/phir" na bola ho tab bhi: 2 ya zyada alag kaam ke shabd ho to kai kaam hain
-        var kinds = 0
-        for (g in actionGroups) {
-            if (g.any { padded.contains(it) }) kinds++
-        }
-        return kinds >= 2
+        return TaskWords.countKinds(padded) >= 2
     }
 
     /** Seedha command mila to reply lautao, nahi mila to null (tab Gemini samjhega) */

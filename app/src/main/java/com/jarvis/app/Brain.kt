@@ -825,6 +825,13 @@ object Brain {
                 }
                 // Model ne tool ki jagah purani "OPEN: app" / "ACTION: ..." line likh di: use chalao, chat mein kachchi line mat dikhao
                 if (tt.startsWith("OPEN:") || tt.startsWith("ACTION:")) {
+                    // SMS/call/WhatsApp/Send wali line bina "haan" ke kabhi na chale (setting band ho tab bhi)
+                    val ask = confirmQuestion(tt) ?: confirmSendClick(tt, tres.steps)
+                    if (ask != null) {
+                        setPending(tt)
+                        noteLocal(context, userText, ask)
+                        return ask
+                    }
                     val ran = CommandHandler.interpret(context, tt)
                     noteLocal(context, userText, ran)
                     return ran
