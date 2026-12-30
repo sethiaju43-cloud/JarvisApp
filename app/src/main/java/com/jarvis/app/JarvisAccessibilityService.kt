@@ -210,6 +210,7 @@ class JarvisAccessibilityService : AccessibilityService() {
                 if (byId || WhatsAppLogic.isSendLabel(label)) found.add(n)
             }
         } catch (e: Exception) {
+            ErrorLog.record(this, "whatsapp-send-dhundna", e)
         }
         return found
     }
@@ -232,6 +233,7 @@ class JarvisAccessibilityService : AccessibilityService() {
                 }
             }
         } catch (e: Exception) {
+            ErrorLog.record(this, "whatsapp-send", e)
         }
         return false
     }
@@ -254,6 +256,7 @@ class JarvisAccessibilityService : AccessibilityService() {
                 if (seen.add(label.lowercase())) out.add(n)
             }
         } catch (e: Exception) {
+            ErrorLog.record(this, "whatsapp-search", e)
         }
         return out
     }
@@ -320,6 +323,7 @@ class JarvisAccessibilityService : AccessibilityService() {
                 }
             }
         } catch (e: Exception) {
+            ErrorLog.record(this, "whatsapp-chat", e)
         }
         return false
     }
@@ -993,6 +997,7 @@ class JarvisAccessibilityService : AccessibilityService() {
                 val n = videoResultNodes().firstOrNull()
                 if (n != null && (clickNodeOrParent(n) || tapNodeCenter(n))) return true
             } catch (e: Exception) {
+                ErrorLog.record(this, "video-click", e)
             }
             Thread.sleep(400)
         }
@@ -1092,6 +1097,7 @@ class JarvisAccessibilityService : AccessibilityService() {
                     }
 
                     override fun onFailure(errorCode: Int) {
+                        ErrorLog.recordText(this@JarvisAccessibilityService, "screenshot", "code " + errorCode)
                         latch.countDown()
                     }
                 }

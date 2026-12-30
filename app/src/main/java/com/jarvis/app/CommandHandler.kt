@@ -857,6 +857,7 @@ object CommandHandler {
             try {
                 context.startActivity(i)
             } catch (e: Exception) {
+                ErrorLog.record(context, "app-kholna", e)
             }
         }
         return okMsg

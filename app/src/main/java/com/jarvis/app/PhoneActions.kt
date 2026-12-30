@@ -438,6 +438,7 @@ object PhoneActions {
                     i.putExtra(CalendarContract.EXTRA_EVENT_END_TIME, d.time + 3600000L)
                 }
             } catch (e: Exception) {
+                ErrorLog.record(context, "calendar", e)
             }
         }
         if (!launch(context, i)) return "Calendar app nahi mila 😕"

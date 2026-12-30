@@ -73,6 +73,7 @@ object Brain {
             }
             dropPlaceholders()
         } catch (e: Exception) {
+            ErrorLog.recordText(ctx, "yaad-padhna", e.javaClass.simpleName)
         }
     }
 
@@ -100,6 +101,7 @@ object Brain {
             ctx.applicationContext.getSharedPreferences(Characters.memPrefs(ctx), Context.MODE_PRIVATE)
                 .edit().remove("mem").putString("mem2", ApiKeyStore.seal(arr.toString())).apply()
         } catch (e: Exception) {
+            ErrorLog.recordText(ctx, "yaad-likhna", e.javaClass.simpleName)
         }
     }
 
