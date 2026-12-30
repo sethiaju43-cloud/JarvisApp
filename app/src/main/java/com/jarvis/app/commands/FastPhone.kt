@@ -146,7 +146,7 @@ object FastPhone {
         if (cur == want) return t.label + " pehle se " + word(want) + " hai 👍"
         val d = direct(ctx, t, want)
         if (d != null) return d
-        // 1) Settings ka sahi page kholkar switch dabana (Maya jaisa), 2) na ho paye to Quick Settings tile
+        // 1) Settings ka sahi page kholkar switch dabana, 2) na ho paye to Quick Settings tile
         val spec = FastPhoneLogic.specFor(t)
         if (spec != null && !pageRecentlyFailed(ctx, t)) {
             val r = viaSettingsPage(ctx, t, want, spec)
@@ -266,7 +266,7 @@ object FastPhone {
         return PhoneActions.interpret(ctx, "ACTION: VOLUME " + arg)
     }
 
-    // ---------------- Settings page ka switch (Maya ka tareeka) ----------------
+    // ---------------- Settings page ka switch ----------------
 
     private fun launchSettings(svc: JarvisAccessibilityService, action: String): Boolean {
         return try {

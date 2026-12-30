@@ -100,7 +100,7 @@ class BackupLogicTest {
         assertTrue(bad(BackupLogic.parse("x".repeat(BackupLogic.MAX_BYTES + 1))).contains("bahut badi"))
         assertTrue(bad(BackupLogic.parse("koi json nahi")).contains("nahi lag raha"))
         assertTrue(bad(BackupLogic.parse("{\"format\": \"jarvi-backup\", \"version\": 1, ")).isNotBlank())
-        assertTrue(bad(BackupLogic.parse("{\"format\":\"maya-backup\",\"version\":1}")).contains("nahi hai"))
+        assertTrue(bad(BackupLogic.parse("{\"format\":\"other-backup\",\"version\":1}")).contains("nahi hai"))
         assertTrue(bad(BackupLogic.parse("{\"format\":\"jarvi-backup\",\"version\":99}")).contains("update"))
         assertTrue(bad(BackupLogic.parse("{\"format\":\"jarvi-backup\",\"version\":0}")).contains("version"))
         assertTrue(bad(BackupLogic.parse("{\"format\":\"jarvi-backup\"}")).contains("version"))

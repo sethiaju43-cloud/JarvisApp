@@ -13,7 +13,7 @@ import android.view.KeyEvent
 import java.util.Locale
 
 /*
- * YouTube ka seedha controller (Maya jaisa): search + pehla video play, aage/peeche, like, subscribe,
+ * YouTube ka seedha controller: search + pehla video play, aage/peeche, like, subscribe,
  * skip ad, pause, resume, next, previous. Har kaam ke baad jahan ho sake wahan check karta hai,
  * aur jahan check nahi ho sakta wahan saaf bolta hai ki pakka nahi pata.
  */

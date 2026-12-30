@@ -1,7 +1,7 @@
 package com.jarvis.app
 
 /*
- * Maya jaise "seedhe controllers" ka pure logic (Android ke bina, unit tested):
+ * "seedhe controllers" ka pure logic (Android ke bina, unit tested):
  *  - YouTube: search + play, seek, like, subscribe, skip ad, pause, resume, next, previous
  *  - Typing: "likho: ..." (tumhare apne shabd, AI ke nahi), Enter
  *  - Call: uthao / kaato
