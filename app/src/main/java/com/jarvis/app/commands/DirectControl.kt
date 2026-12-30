@@ -10,7 +10,7 @@ object DirectControl {
 
     private val filler = set(
         "karo kar karna kardo do de jao jaao chalo chale please plz jaan jarvi jarvis yaar ab abhi zara thoda " +
-            "arre oye na ji करो कर दो जाओ पर पे में स्क्रीन थोड़ा ज़रा"
+            "arre oye na ji करो कर दो जाओ चलो पर पे में स्क्रीन थोड़ा ज़रा"
     )
     private val control = set(
         "back home recent recents scroll peeche piche neeche niche upar up down screen page app apps " +

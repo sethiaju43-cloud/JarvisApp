@@ -672,7 +672,9 @@ object CommandHandler {
     }
 
     private fun findContact(context: Context, name: String): Pair<String, String>? {
-        val want = name.lowercase().replace(" ", "")
+        // Hindi mein bola naam bhi English contact se mile
+        val want = ContactSearch.english(name).lowercase().replace(" ", "")
+        val wantKey = NameKey.of(want)
         if (want.length < 2) return null
         var best: Pair<String, String>? = null
         var bestScore = 0
@@ -698,6 +700,8 @@ object CommandHandler {
                     score = 3
                 } else if (l.contains(want)) {
                     score = 2
+                } else if (wantKey.length >= 3 && NameKey.of(l).startsWith(wantKey)) {
+                    score = 1
                 }
                 if (score > 0) scored.add(Pair(n, score))
                 if (score > bestScore) {
