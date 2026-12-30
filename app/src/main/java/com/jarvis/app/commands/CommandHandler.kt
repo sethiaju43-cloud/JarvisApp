@@ -216,7 +216,7 @@ object CommandHandler {
         if (t.contains("sms")) return null
 
         // Scroll rokna
-        if (wordCount <= 4 && words.any { it == "ruko" || it == "stop" || it == "bas" }) {
+        if (wordCount <= 4 && DirectControl.isStop(words)) {
             scrollToken++
             Brain.requestStop()
             return "Ruk gayi 🛑"
@@ -260,7 +260,7 @@ object CommandHandler {
             CommandFixLogic.hasWord(words, "tap") || CommandFixLogic.hasWord(words, "recent") ||
             CommandFixLogic.hasWord(words, "peeche")
 
-        if (isControl && wordCount <= 6) {
+        if (isControl && wordCount <= 6 && DirectControl.isControl(words)) {
             val svc = JarvisAccessibilityService.instance
                 ?: return "Accessibility atak gayi 😕 Settings mein Jarvis Phone Control ek baar OFF phir ON karo"
 
