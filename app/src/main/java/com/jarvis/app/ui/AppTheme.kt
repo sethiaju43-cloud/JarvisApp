@@ -43,6 +43,11 @@ class ThemeDef(
 /** Jarvis ke saare designs, animations, wallpaper aur DP ki settings ek jagah */
 object AppTheme {
 
+    /** Kaala aur safed theme ke beech badlo */
+    fun toggle(ctx: Context) {
+        setTheme(ctx, if (current(ctx).light) "jarvis" else "jarvis_white")
+    }
+
     fun mix(a: Int, b: Int, t: Float): Int {
         val r = (Color.red(a) + (Color.red(b) - Color.red(a)) * t).toInt()
         val g = (Color.green(a) + (Color.green(b) - Color.green(a)) * t).toInt()
@@ -66,7 +71,8 @@ object AppTheme {
 
     /** 25 design */
     val all: List<ThemeDef> = listOf(
-        th("jarvis", "Jarvis Neon", "#050A1F", "#14224F", "#0B1230", "#2BD9FF", "#FF2BD0", "matrix")
+        th("jarvis", "Jarvis Dark", "#04060D", "#0D1B33", "#080F20", "#6FE3FF", "#8B7BFF", "none"),
+        th("jarvis_white", "Jarvis White", "#F4F7FC", "#E9EFFA", "#FFFFFF", "#2563EB", "#7C3AED", "none", true)
     )
 
     /** Background animations: id to naam */

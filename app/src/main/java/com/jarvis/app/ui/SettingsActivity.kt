@@ -36,6 +36,10 @@ class SettingsActivity : ScreenActivity() {
 
 
         // ---------- AI ----------
+        container.addView(UiKit.button(c, "🌓 Theme badlo: Safed / Kaala") {
+            AppTheme.toggle(this)
+            recreate()
+        })
         container.addView(UiKit.section(c, "🤖 AI aur Models"))
         container.addView(UiKit.text(c, ModelRouter.statusLine(c), 13f, dim = true))
         container.addView(UiKit.button(c, "📱 Local AI models (offline) + download manager") {

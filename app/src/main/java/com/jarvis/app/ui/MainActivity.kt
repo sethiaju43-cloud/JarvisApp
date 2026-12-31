@@ -47,7 +47,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         useNeonThemeOnce()
         web = WebView(this)
-        web.setBackgroundColor(Color.parseColor("#050A1F"))
+        web.setBackgroundColor(AppTheme.current(this).bg1)
         web.settings.javaScriptEnabled = true
         // Sirf app ke andar ki file khulti hai, koi internet page nahi
         web.addJavascriptInterface(Bridge(), "Jarvis")
@@ -73,6 +73,7 @@ class MainActivity : AppCompatActivity() {
         fun info(): String {
             val o = JSONObject()
             try {
+                o.put("light", if (AppTheme.current(this@MainActivity).light) "1" else "0")
                 val b = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
                 val level = b?.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) ?: 0
                 val scale = b?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
@@ -131,6 +132,10 @@ class MainActivity : AppCompatActivity() {
             "Sound" -> start(Intent(Settings.ACTION_SOUND_SETTINGS))
             "Airplane" -> start(Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS))
             "Torch" -> toggleTorch()
+            "Theme" -> {
+                AppTheme.toggle(this)
+                recreate()
+            }
         }
     }
 
