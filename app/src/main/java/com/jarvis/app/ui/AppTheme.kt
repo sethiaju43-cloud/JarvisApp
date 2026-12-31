@@ -200,11 +200,11 @@ object AppTheme {
             "msg_bot" -> box(
                 ctx,
                 if (t.light) alpha(Color.WHITE, 0xEE) else alpha(mix(t.bg2, Color.WHITE, 0.14f), 0xEE),
-                alpha(t.accent2, 0x44), 1f, 18f
+                alpha(t.accent, 0xDD), 1.5f, 18f
             )
             "msg_user" -> grad(
                 ctx, intArrayOf(alpha(t.accent, 0x55), alpha(t.accent2, 0x55)),
-                GradientDrawable.Orientation.LEFT_RIGHT, alpha(t.accent, 0x99), 1f, 18f
+                GradientDrawable.Orientation.LEFT_RIGHT, alpha(t.accent2, 0xEE), 1.5f, 18f
             )
             else -> box(ctx, cardColor(t), alpha(t.accent, 0x55), 1f, 16f) // "card"
         }

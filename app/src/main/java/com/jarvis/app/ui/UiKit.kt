@@ -50,6 +50,7 @@ object UiKit {
         v.setPadding(dp(ctx, 14), dp(ctx, 10), dp(ctx, 14), dp(ctx, 10))
         v.layoutParams = lp(ctx, 6, 2)
         v.setOnClickListener { onClick() }
+        if (ctx is SettingsActivity) NeonCard.apply(ctx, v, t)
         return v
     }
 

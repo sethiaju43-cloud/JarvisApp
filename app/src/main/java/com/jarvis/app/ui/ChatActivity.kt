@@ -95,6 +95,13 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         b.btnBack.setOnClickListener { finish() }
         b.btnSend.setOnClickListener { sendFromInput() }
+        // 3D mic (foreground, taaki theme ka background ise na hataye)
+        val micSize = (60 * resources.displayMetrics.density).toInt()
+        b.btnMic.layoutParams = b.btnMic.layoutParams.also { it.width = micSize; it.height = micSize }
+        b.btnMic.gravity = android.view.Gravity.CENTER
+        b.btnMic.text = ""
+        b.btnMic.contentDescription = "Mic"
+        b.btnMic.foreground = androidx.core.content.ContextCompat.getDrawable(this, R.drawable.jv3d_mic)
         b.btnMic.setOnClickListener { onMicClicked() }
         b.btnFresh.setOnClickListener { runFreshMind() }
         b.btnMore.setOnClickListener { showMenu(it) }
@@ -140,7 +147,7 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             }
 
             override fun onState(listening: Boolean) {
-                b.btnMic.text = if (listening) "🔴" else "🎤"
+                b.btnMic.text = if (listening) "🔴" else ""
                 if (listening) {
                     val off = Prefs.voiceOffline(this@ChatActivity) && VoiceInput.onDeviceAvailable(this@ChatActivity)
                     showHint("🎤 Sun rahi hun... (" + (if (off) "offline voice" else "online voice") + ") dobara dabao rukne ke liye")

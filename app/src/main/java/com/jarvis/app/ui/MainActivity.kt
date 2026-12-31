@@ -30,6 +30,7 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var web: WebView
     private var torchOn = false
+    private val hidePet = Runnable { CommandHandler.petHidden(true) }
 
     private val pickFile = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
@@ -90,7 +91,7 @@ class MainActivity : AppCompatActivity() {
                 o.put("mem", "" + ((mi.totalMem - mi.availMem) * 100 / maxOf(mi.totalMem, 1L)) + "%")
 
                 val st = StatFs(Environment.getDataDirectory().path)
-                o.put("sto", String.format("%.0f GB free", st.availableBytes / gb))
+                o.put("sto", String.format("%.0f GB", st.availableBytes / gb))
                 o.put("andr", Build.VERSION.RELEASE)
                 o.put("dev", Build.MANUFACTURER)
 
@@ -169,6 +170,9 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         web.onResume()
+        // Home par tairti ladki chhupao, taaki Quick Controls na dhake
+        CommandHandler.petHidden(true)
+        web.postDelayed(hidePet, 800)
         // Peeche wala background chhupa rehta hai, isliye band (battery)
         web.post { Skin.stopBg(this) }
         val floatingOn = getSharedPreferences("jarvis", MODE_PRIVATE).getBoolean("floating", true)
@@ -178,6 +182,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onPause() {
+        web.removeCallbacks(hidePet)
+        CommandHandler.petHidden(false)
         web.onPause()
         super.onPause()
     }
