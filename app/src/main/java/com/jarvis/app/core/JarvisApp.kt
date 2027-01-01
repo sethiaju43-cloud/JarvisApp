@@ -6,6 +6,7 @@ class JarvisApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        AppTheme.applyNight(this)
         // Har screen par naya design (rang, background animation, DP) apne aap lagega
         registerActivityLifecycleCallbacks(SkinCallbacks())
         DeviceEvents.start(this)

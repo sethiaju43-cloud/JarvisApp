@@ -46,6 +46,15 @@ object AppTheme {
     /** Kaala aur safed theme ke beech badlo */
     fun toggle(ctx: Context) {
         setTheme(ctx, if (current(ctx).light) "jarvis" else "jarvis_white")
+        applyNight(ctx)
+    }
+
+    /** Dialog aur lists bhi theme ke hisaab se safed ya kaale dikhen */
+    fun applyNight(ctx: Context) {
+        androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(
+            if (current(ctx).light) androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO
+            else androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES
+        )
     }
 
     fun mix(a: Int, b: Int, t: Float): Int {
