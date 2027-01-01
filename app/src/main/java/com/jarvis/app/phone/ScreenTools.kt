@@ -107,7 +107,8 @@ object ScreenTools {
         if (ToolPolicy.isSendLabel(now.label)) return sendConfirm(now.label)
         val fp0 = svc.screenFingerprint()
         svc.tapAt(now.cx.toFloat(), now.cy.toFloat())
-        nap(1200)
+        nap(500)
+        ScreenWait.until(2500L) { TapCheck.changed(fp0, svc.screenFingerprint()) == true }
         return ToolOutput(TapCheck.withVerdict("Tap kar diya #" + id + ": " + now.label, TapCheck.changed(fp0, svc.screenFingerprint())))
     }
 
@@ -118,7 +119,8 @@ object ScreenTools {
         if (under != null && ToolPolicy.isSendLabel(under.label)) return sendConfirm(under.label)
         val fp0 = svc.screenFingerprint()
         svc.tapAt(x.toFloat(), y.toFloat())
-        nap(1200)
+        nap(500)
+        ScreenWait.until(2500L) { TapCheck.changed(fp0, svc.screenFingerprint()) == true }
         return ToolOutput(TapCheck.withVerdict("Tap kar diya (" + x + "," + y + ")", TapCheck.changed(fp0, svc.screenFingerprint())))
     }
 

@@ -430,8 +430,8 @@ class JarvisAccessibilityService : AccessibilityService() {
         // Button chhupa hai: video par tap karke dikhao, phir dabao
         val dm = resources.displayMetrics
         tapAt(dm.widthPixels / 2f, playerCenterY())
-        nap(900)
-        return clickFullscreenButton()
+        nap(400)
+        return ScreenWait.until(3000L, 300L) { clickFullscreenButton() }
     }
 
     /** Video aage ya peeche karo: YouTube ke double-tap se (ek baar = 10 second) */

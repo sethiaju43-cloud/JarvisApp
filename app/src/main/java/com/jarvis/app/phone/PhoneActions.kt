@@ -446,9 +446,9 @@ object PhoneActions {
             }
         }
         if (!launch(context, i)) return "Calendar app nahi mila 😕"
-        nap(2500)
+        nap(1500)
         val svc = JarvisAccessibilityService.instance
-        if (svc != null && svc.clickBest("save")) {
+        if (svc != null && ScreenWait.until(6000L, 500L) { svc.clickBest("save") }) {
             return "'" + title + "' calendar mein jod diya 📅"
         }
         return "'" + title + "' calendar mein bhar diya 📅 Save ek baar dabana padega"

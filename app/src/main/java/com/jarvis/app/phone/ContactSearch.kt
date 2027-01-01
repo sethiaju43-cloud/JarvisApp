@@ -78,14 +78,16 @@ object ContactSearch {
         val launch = ctx.packageManager.getLaunchIntentForPackage(PKG) ?: return "WhatsApp nahi mili 😕"
         return try {
             svc.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            Thread.sleep(2500)
+            ScreenWait.until(8000L) { svc.currentPackage() == PKG }
+            Thread.sleep(800)
             if (svc.currentPackage() != PKG) return "WhatsApp saamne nahi aayi 😕"
             val words = name.split(" ").filter { w -> w.any { it.isLetterOrDigit() } }
             if (name !in svc.whatsAppResultNames(words, 60)) {
                 svc.clickBest("search")
                 Thread.sleep(1200)
-                if (!svc.typeText(words.firstOrNull() ?: name)) return "WhatsApp ka search box nahi mila 😕"
-                Thread.sleep(1500)
+                if (!ScreenWait.until(4000L, 400L) { svc.typeText(words.firstOrNull() ?: name) }) return "WhatsApp ka search box nahi mila 😕"
+                Thread.sleep(800)
+                ScreenWait.until(5000L, 300L) { name in svc.whatsAppResultNames(words, 60) }
             }
             openRow(svc, name)
         } catch (e: Exception) {
