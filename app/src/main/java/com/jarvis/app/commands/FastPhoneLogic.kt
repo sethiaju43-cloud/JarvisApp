@@ -35,6 +35,8 @@ class SettingSpec(val labels: List<String>, val intents: List<String>)
 
 object FastPhoneLogic {
 
+    private val PET_NAMES = setOf("darling", "डार्लिंग", "jaan", "जान", "jarvi", "jarvis", "जार्विस", "yaar", "यार")
+
     private val ON_WORDS = setOf(
         "on", "ऑन", "ओन", "chalu", "चालू", "start", "enable", "enabled", "shuru", "शुरू", "chalao", "चलाओ",
         "kholo", "खोलो", "khol", "खोल", "laga", "lagao", "लगाओ", "activate", "jala", "jalao", "जला", "जलाओ"
@@ -81,7 +83,10 @@ object FastPhoneLogic {
 
     fun parse(text: String): FastCmd? {
         val raw = text.substringBefore("\n\n[").trim()
+        // "और डार्लिंग टॉर्च ऑन करो": shuru ka "और" aur pyaar wale naam command ka hissa nahi
         val tk = PhoneScanLogic.tokens(raw)
+            .filterNot { it in PET_NAMES }
+            .dropWhile { it == "aur" || it == "और" }
         if (OthersWork.claims(tk)) return null
         if (tk.isNotEmpty()) DarkModeLogic.parse(tk)?.let { return it }
         if (tk.isEmpty() || tk.size > 8) return null

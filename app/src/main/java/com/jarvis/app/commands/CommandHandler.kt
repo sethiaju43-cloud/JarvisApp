@@ -185,6 +185,12 @@ object CommandHandler {
                 Brain.noteLocal(context, raw, macro.take(200))
                 return macro
             }
+            val screen = JarvisAccessibilityService.instance
+            if (screen != null && FullscreenCommand.matches(raw)) {
+                val done = doFullscreen(context, screen)
+                Brain.noteLocal(context, raw, done)
+                return done
+            }
             PhoneDesk.handle(context, raw)?.let { return it }
             val r = handleInner(context, raw)
             if (r != null) Brain.noteLocal(context, raw, r)
